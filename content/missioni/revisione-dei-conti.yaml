@@ -1,0 +1,33 @@
+titolo: Revisione dei conti
+mappa: quartiere-prova
+da: telefono_ville
+richiede: [quattordici-vecchiette, cioccolato-per-la-zia]
+premio: 8000
+
+parla:
+  - Dottoressa Nebbia: Il ragionier Pozzi ha trovato un errore nei nostri libri contabili.
+  - Dottoressa Nebbia: L'errore è che li ha letti.
+  - Dottoressa Nebbia: Gira in città con una berlina bianca, nervoso. Lo sollevi dall'incarico.
+
+tappe:
+  - distruggi: pozzi
+    testo: Distruggi l'auto del ragionier Pozzi. Il lago vale.
+    tempo: "5:00"
+    metti: { nome: pozzi, veicolo: berlina, dove: ponte_corso, colore: "#f2efe9", guida: true }
+
+  - resisti: 45
+    timbri: 4
+    testo: Resisti finché Nebbia non chiama chi di dovere
+    parla:
+      - Dottoressa Nebbia: Fatto rumore, eh? Mi dia quarantacinque secondi. Devo trovare un giudice sveglio.
+
+  - vernicia:
+    testo: Passa da Lete, paga la fiduciaria
+    parla:
+      - Dottoressa Nebbia: Il giudice dorme. Vada da Lete e si faccia dare un altro colore. Offriamo noi.
+
+riuscita:
+  - Dottoressa Nebbia: Il ragionier Pozzi risulta in ferie. Permanenti.
+  - Dottoressa Nebbia: Lei comincia a piacermi. È un dato contabile, non si monti la testa.
+fallita:
+  - Dottoressa Nebbia: Pozzi ha mandato una cartolina alla Cantonata. Con allegati.

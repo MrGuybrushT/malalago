@@ -1,0 +1,39 @@
+titolo: Cioccolato per la zia
+mappa: quartiere-prova
+da: telefono_depositi
+richiede: quattordici-vecchiette
+premio: 5000
+
+parla:
+  - Dottoressa Nebbia: Fiduciaria Nebbia e Nebbia. Non ci siamo mai parlati, e non lo stiamo facendo.
+  - Dottoressa Nebbia: Tre casse di cioccolato aspettano in giro per la città. È cioccolato. Lo ripeta.
+  - Dottoressa Nebbia: Il furgone è nel piazzale. Se le chiedono, è per la zia.
+
+tappe:
+  - prendi: mulo
+    testo: Sali sul furgone della fiduciaria
+    metti: { nome: mulo, veicolo: furgone, dove: piazzale_depositi, colore: "#4caf8f" }
+
+  - raccogli: [ponte_corso, belvedere, piazza_vecchia]
+    con: mulo
+    testo: Carica le tre casse col furgone
+    parla:
+      - Dottoressa Nebbia: Piano sulle buche. Il cioccolato, se si agita, esplode.
+
+  - semina:
+    testo: I dazieri hanno fame. Seminali.
+    timbri: 3
+    parla:
+      - Dottoressa Nebbia: Qualcuno ha detto ai dazieri che non c'è nessuna zia.
+      - Dottoressa Nebbia: Li semini. Non Le ho detto io di farlo.
+
+  - consegna: mulo
+    a: molo_vecchio
+    testo: Porta il furgone in fondo al molo vecchio
+    parla:
+      - Dottoressa Nebbia: Il molo non ha parapetto. Abbiamo già perso due furgoni e un cugino.
+
+riuscita:
+  - Dottoressa Nebbia: Ottimo. Il cioccolato è arrivato e la zia non è mai esistita.
+fallita:
+  - Dottoressa Nebbia: Il cioccolato era assicurato. Lei no.

@@ -1,0 +1,45 @@
+body.editor { display: grid; grid-template: 58px 1fr / 196px 1fr 288px; background: var(--ink); }
+#bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--cream); border-bottom: 3px solid var(--ink); }
+#bar .gap { flex: 1; }
+#bar button { font-size: 14px; padding: 6px 12px; background: #fff; border-width: 2px; }
+#bar button:hover { background: #ffe9b0; }
+#bar button[aria-pressed="true"] { background: var(--teal); color: var(--cream); }
+#bar button.go { background: var(--mustard); }
+button:disabled { opacity: .4; cursor: default; }
+#state { font-size: 14px; margin-left: 6px; }
+#state.dirty { color: #a3231a; font-weight: 700; }
+select, input { font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 4px; padding: 5px 8px; }
+#tools, #side { background: var(--cream); overflow: auto; padding: 12px; }
+#tools { border-right: 3px solid var(--ink); }
+#side { border-left: 3px solid var(--ink); }
+#stage { position: relative; overflow: hidden; }
+#stage canvas { position: absolute; inset: 0; }
+#over { cursor: crosshair; outline-offset: -3px; touch-action: none; }
+#over.pan { cursor: grab; }
+#where { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; background: var(--ink); color: var(--cream); font-size: 13px; border-radius: 4px; pointer-events: none; font-variant-numeric: tabular-nums; }
+#where:empty, #note:empty { display: none; }
+#note { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); max-width: 80%; padding: 7px 16px; background: var(--mustard); border: 3px solid var(--ink); border-radius: 4px 14px; font-weight: 700; pointer-events: none; }
+.editor h2 { margin: 16px 0 6px; font-size: 15px; color: var(--teal); }
+.editor aside > h2:first-child, .editor section > h2:first-child { margin-top: 0; }
+#tools button { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 1px; padding: 3px 7px; font-size: 14px; font-weight: 600; text-align: left; background: transparent; border: 2px solid transparent; border-radius: 4px; }
+#tools button:hover { background: #ffe9b0; }
+#tools button[aria-pressed="true"] { border-color: var(--ink); background: #fff; }
+#tools button kbd { margin-left: auto; font-size: 11px; }
+#tools i { flex: none; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 4px; }
+#tools .sizes { display: flex; gap: 4px; }
+#tools .sizes button { justify-content: center; }
+.editor label { display: block; margin-top: 9px; font-size: 13px; font-weight: 600; }
+.editor label input:not([type=checkbox]), .editor label select { display: block; width: 100%; margin-top: 3px; font-weight: 400; }
+.editor input[type=color] { height: 34px; padding: 2px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.editor .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.editor aside .row button { font-size: 13px; padding: 5px 10px; }
+.editor p { font-size: 13px; margin: 6px 0; }
+.bad { color: #a3231a; font-weight: 700; }
+#problems { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--ink); }
+#problems button { display: block; width: 100%; margin-top: 6px; padding: 6px 9px; text-align: left; font-size: 13px; font-weight: 600; background: #ffd9d0; border-width: 2px; }
+#problems button.avviso { background: #ffefc2; }
+dialog { padding: 22px 26px; background: var(--cream); color: var(--ink); border: 4px solid var(--ink); border-radius: 6px 26px; box-shadow: 10px 10px 0 var(--ink); width: 380px; }
+dialog::backdrop { background: rgb(27 23 34 / .55); }
+dialog h2 { font-size: 24px !important; margin-top: 0 !important; color: var(--brick) !important; }
+#ask-error { color: #a3231a; font-weight: 700; }

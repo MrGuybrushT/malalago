@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# segreti e roba di questa macchina
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# le versioni di riserva dell'editor
+content/maps/.backup/

@@ -1,0 +1,29 @@
+{
+  "name": "malalago",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:server": "EDITOR=1 tsx watch src/server/main.ts",
+    "dev:client": "vite",
+    "build:client": "vite build",
+    "build:server": "esbuild src/server/main.ts --bundle --platform=node --target=node24 --format=esm --outfile=dist/server.mjs",
+    "build": "npm run typecheck && npm run build:client && npm run build:server",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/map-test.ts && tsx scripts/mission-test.ts && tsx scripts/edit-test.ts && tsx scripts/server-test.ts && tsx scripts/sim-test.ts && tsx scripts/crowd-test.ts",
+    "verifica": "tsx scripts/verifica.ts",
+    "start": "node dist/server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

@@ -1,0 +1,30 @@
+# La prima. Le istruzioni per scriverne altre sono in docs/missioni.md
+titolo: Cinque vecchiette
+mappa: quartiere-prova
+da: telefono_lungolago
+premio: 3000
+
+parla:
+  - Commendator Requie: Pronto? Onoranze funebri Requie. Lei guida?
+  - Commendator Requie: Novembre è stato un disastro. Vaccini, aria buona, minestrine. Non muore più nessuno.
+  - Commendator Requie: Ho quattordici loculi vista lago già pagati. Mi mancano i cinque.
+  - Commendator Requie: Il maresciallo è mio cugino, chiuderà un occhio. Uno solo.
+
+tappe:
+  - investi: 5 vecchiette
+    testo: Investi 5 vecchiette. Con rispetto.
+    tempo: "5:00"
+    polizia: distratta
+
+  - semina:
+    testo: La Cantonata fa domande. Falla smettere.
+    timbri: 2
+    parla:
+      - Commendator Requie: Cinque! E tutte con la borsetta. Un professionista.
+      - Commendator Requie: Ora sparisca, che devo fare la faccia triste.
+
+riuscita:
+  - Commendator Requie: I parenti ringraziano. Gli eredi, soprattutto.
+fallita:
+  - Commendator Requie: Le ho chiesto un servizio, non una strage. C'è una differenza di fatturazione.
+  - Commendator Requie: Pazienza. Tanto da qui passano tutti, prima o poi. Anche Lei.

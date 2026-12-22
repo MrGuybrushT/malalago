@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Malalago · editor della città</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./editor.css">
+</head>
+<body class="editor">
+  <header id="bar">
+    <select id="maps" aria-label="Mappa aperta"></select>
+    <button id="new" type="button">Nuova</button>
+    <span id="state" role="status"></span>
+    <span class="gap"></span>
+    <button id="undo" type="button" title="Ctrl/Cmd+Z">Annulla</button>
+    <button id="redo" type="button" title="Ctrl/Cmd+Maiusc+Z">Ripeti</button>
+    <button id="grid" type="button" title="G" aria-pressed="true">Griglia</button>
+    <button id="view" type="button" title="V" aria-pressed="false">Vista 3D</button>
+    <button id="save" type="button" title="Ctrl/Cmd+S">Salva</button>
+    <button id="play" type="button" title="P" class="go">Gioca da qui</button>
+  </header>
+  <aside id="tools" aria-label="Strumenti"></aside>
+  <div id="stage"><canvas id="city"></canvas><canvas id="over" tabindex="0" aria-label="Mappa"></canvas><div id="where"></div><div id="note" role="status"></div></div>
+  <aside id="side"><section id="inspector" aria-label="Proprietà"></section><section id="problems" aria-label="Problemi"></section></aside>
+  <dialog id="ask">
+    <form method="dialog">
+      <h2>Nuova mappa</h2>
+      <label>Nome<input name="name" required maxlength="80" value="Quartiere nuovo"></label>
+      <label>Nome del file<input name="id" required pattern="[a-z0-9][a-z0-9\-]{0,39}" value="quartiere-nuovo" title="Minuscole, numeri e trattini"></label>
+      <div class="pair"><label>Larghezza (celle)<input name="w" type="number" min="24" max="192" value="64" required></label><label>Altezza (celle)<input name="h" type="number" min="24" max="192" value="64" required></label></div>
+      <p id="ask-error" role="alert"></p>
+      <div class="row"><button value="ok" id="ask-ok">Crea</button><button value="no" formnovalidate>Lascia perdere</button></div>
+    </form>
+  </dialog>
+  <script type="module" src="./editor.ts"></script>
+</body>
+</html>

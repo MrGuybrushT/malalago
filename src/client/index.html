@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Malalago</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="game" aria-label="Area di gioco"></canvas>
+  <div id="hud" hidden>
+    <div id="car"><span id="car-name"></span><strong id="speed">0</strong><small>km/h</small><div id="body" role="meter" aria-label="Stato dell'auto" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
+    <div id="hint" role="status"></div>
+    <div id="toast" role="status"></div>
+    <pre id="stats" hidden></pre>
+  </div>
+  <section id="panel" hidden aria-label="Regolazioni"></section>
+  <main id="start">
+    <h1>Malalago</h1>
+    <p>Segui la freccia, rispondi al telefono, non fare domande. Tutto il resto è un reato, e paga.</p>
+    <table>
+      <tr><th></th><th>Tastiera</th><th>Gamepad</th></tr>
+      <tr><td>Guida / cammina</td><td><kbd>WASD</kbd> o frecce</td><td>stick, RT e LT</td></tr>
+      <tr><td>Freno a mano; a piedi, sberla o spara</td><td><kbd>Spazio</kbd></td><td>A</td></tr>
+      <tr><td>Spara, anche dal finestrino</td><td><kbd>F</kbd></td><td>LB</td></tr>
+      <tr><td>Cambia arma</td><td><kbd>Q</kbd></td><td>croce, destra o sinistra</td></tr>
+      <tr><td>Sali, scendi, rispondi, compra</td><td><kbd>E</kbd> o <kbd>Invio</kbd></td><td>Y</td></tr>
+      <tr><td>Corri</td><td><kbd>Shift</kbd></td><td>X</td></tr>
+      <tr><td>Cambia camera</td><td><kbd>C</kbd></td><td>RB</td></tr>
+      <tr><td>Regolazioni</td><td><kbd>T</kbd></td><td>Start</td></tr>
+      <tr><td>Rimettiti in strada</td><td><kbd>R</kbd></td><td>Back</td></tr>
+      <tr><td>Clacson, muto</td><td><kbd>H</kbd>, <kbd>M</kbd></td><td>B</td></tr>
+    </table>
+    <button id="go" autofocus>Metti in moto</button>
+    <p id="error" role="alert"></p>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

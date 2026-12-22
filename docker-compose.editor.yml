@@ -1,0 +1,10 @@
+# Adds the city editor: docker compose -f docker-compose.yml -f docker-compose.editor.yml up -d --build
+# For your own machine only. It has no login and writes to ./content.
+services:
+  malalago:
+    environment:
+      EDITOR: "1"
+    # On Linux the container user must own ./content: EDITOR_USER="$(id -u):$(id -g)"
+    user: "${EDITOR_USER:-65532:65532}"
+    volumes:
+      - ./content:/app/content

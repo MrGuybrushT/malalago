@@ -30,6 +30,8 @@ button:hover { background: #ffc94d; }
 button:active { transform: translate(2px, 2px); }
 :focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 #go { margin-top: 18px; font-size: 19px; box-shadow: 5px 5px 0 var(--ink); }
+#start .source { margin: 16px 0 0; font-size: 13px; }
+.source a { color: #1f5f66; font-weight: 700; }
 #error { color: #a3231a; font-weight: 700; white-space: pre-wrap; }
 #error:empty { display: none; }
 #panel { position: fixed; left: 16px; top: 16px; width: 310px; max-height: calc(100vh - 32px); overflow: auto; padding: 14px 18px 18px; background: var(--cream); border: 3px solid var(--ink); border-radius: 4px 18px; box-shadow: 6px 6px 0 var(--ink); }

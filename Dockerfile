@@ -15,6 +15,7 @@ FROM gcr.io/distroless/nodejs24-debian13:nonroot
 WORKDIR /app
 COPY --from=build /app/dist ./dist
 COPY content ./content
+COPY LICENSE ./
 ENV NODE_ENV=production \
     PORT=8080 \
     STATIC_DIR=/app/dist/public \

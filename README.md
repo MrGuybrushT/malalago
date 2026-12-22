@@ -121,3 +121,7 @@ Codici del terreno nella mappa: `#` strada, `=` passeggiata, `~` acqua, `B` edif
 - Gli oggetti dell'arredo si scontrano con i muri, non fra loro.
 - Rinominare un luogo usato da una missione la rompe. Il gioco lo dice a schermo, non lo ripara.
 - Le auto in acqua o esplose ricompaiono al parcheggio. Miracolo assicurativo.
+
+## Licenza
+
+[AGPL-3.0](LICENSE): puoi usarlo, modificarlo e pubblicarlo. Se fai giocare altri a una versione modificata, anche solo via rete, devi dargli i sorgenti: cambia il link nella schermata iniziale (`src/client/index.html`) perché punti ai tuoi.

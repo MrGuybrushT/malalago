@@ -162,7 +162,7 @@ const alone = () => { const w = new World(map); w.tuning.police = 0; w.tuning.tr
 {
   const play = () => { const w = new World(map); w.missions.load(all.missions); w.missions.start(all.missions.find((m) => m.id === 'revisione-dei-conti')!); run(w, 40, on({ moveX: 1, run: true })); return w.hash(); };
   check('stesse missioni, stesso input, stesso mondo', play() === play());
-  const w = alone(); w.missions.restore({ money: 77, mult: 4, done: ['quattordici-vecchiette'], arms: { zanzara: 7 } });
-  check('salvataggio andata e ritorno', JSON.stringify(w.missions.save()) === '{"money":77,"mult":4,"done":["quattordici-vecchiette"],"arms":{"zanzara":7}}');
+  const w = alone(); w.missions.restore({ money: 77, mult: 4, done: ['quattordici-vecchiette'], arms: { zanzara: 7 }, choices: { finale: 'fuga' } });
+  check('salvataggio andata e ritorno', JSON.stringify(w.missions.save()) === '{"money":77,"mult":4,"done":["quattordici-vecchiette"],"arms":{"zanzara":7},"choices":{"finale":"fuga"}}');
 }
 done();

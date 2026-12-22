@@ -1,0 +1,46 @@
+titolo: La percentuale
+mappa: malalago
+da: telefono_dogana
+richiede: chi-porta-la-bara
+premio: 9000
+
+parla:
+  - Maresciallo Tordo: Cantonata, buongiorno. So che ha ritrovato Suo zio. Anzi, che non l'ha trovato.
+  - Maresciallo Tordo: Su due milioni di dolore, la Cantonata trattiene il trenta per cento. È una tassa sul lutto. Entra in vigore adesso.
+  - Maresciallo Tordo: Intanto si renda utile. Tre commercianti mi hanno lasciato una busta. Sono timidi, le lasciano per strada.
+
+tappe:
+  - raccogli: [busta_bar, busta_fondente, busta_hotel]
+    testo: Ritira le tre buste del maresciallo
+    tempo: "4:30"
+    polizia: assente
+    parla:
+      - Maresciallo Tordo: Le pattuglie oggi guardano dall'altra parte. Gliel'ho indicata io, la parte.
+
+  - distruggi: fusco
+    testo: Il brigadiere Fusco ha preso appunti. Distruggi la sua auto.
+    tempo: "4:00"
+    polizia: distratta
+    arma: macinino
+    metti: { nome: fusco, veicolo: utilitaria, dove: traversa_corso, colore: "#e8dfc8", guida: true }
+    parla:
+      - Maresciallo Tordo: Abbiamo un problema. Il brigadiere Fusco è onesto. Lo teneva nascosto.
+      - Maresciallo Tordo: Gira con una Pulce color crema e un quaderno. Bruci il quaderno. Quello che c'è intorno, a piacere.
+
+  - resisti: 50
+    timbri: 4
+    testo: Resisti mentre il maresciallo trova un colpevole
+    parla:
+      - Maresciallo Tordo: Ora per forza di cose devo cercarLa. È la procedura.
+      - Maresciallo Tordo: Mi dia cinquanta secondi per arrestare qualcun altro.
+
+  - semina:
+    testo: Fai perdere la pratica
+    parla:
+      - Maresciallo Tordo: Trovato. Un cicloturista. Ha confessato in salita.
+
+riuscita:
+  - Maresciallo Tordo: Il brigadiere Fusco è stato trasferito. In varie direzioni.
+  - Maresciallo Tordo: Il trenta per cento resta. Mi creda, Suo zio lo pagava volentieri. Fino a poco tempo fa.
+fallita:
+  - Maresciallo Tordo: Io non La conosco. Non L'ho mai conosciuta. Firmi qui.

@@ -1,0 +1,43 @@
+titolo: Chi porta la bara
+mappa: malalago
+da: telefono_zia
+richiede: revisione-dei-conti
+premio: 10000
+
+parla:
+  - Zia Argia: Sono la zia Argia. Quella vera, non quella del cioccolato.
+  - Zia Argia: Ulisse annegato? Ulisse attraversava il lago a nuoto con la sigaretta accesa. In bocca.
+  - Zia Argia: Oggi lo portano all'Isola. Sei uomini per alzarlo, e da vivo pesava come un ombrello.
+  - Zia Argia: Prendi il carro. Con dentro tutto. Le condoglianze dopo.
+
+tappe:
+  - prendi: carro
+    testo: Ruba il carro funebre dal corteo. Con rispetto.
+    metti:
+      - { nome: carro, veicolo: carro, dove: viale_requie, colore: "#2b2733", verso: cimitero, velocita: 18 }
+      - { nome: learco, veicolo: berlina, dove: viale_requie, colore: "#4b4f63", segue: carro, velocita: 82 }
+      - { nome: cognata, veicolo: utilitaria, dove: viale_requie, colore: "#8e5ea2", segue: learco, velocita: 78 }
+      - { nome: notaio, veicolo: berlina, dove: viale_requie, colore: "#6b4a3a", segue: cognata, velocita: 80 }
+
+  - stacca: [learco, cognata, notaio]
+    con: carro
+    testo: Semina i parenti
+    polizia: distratta
+    parla:
+      - Cugino Learco: Ladro! Quel morto è di famiglia!
+      - Cognata Iride: Rallenti! Ho i fiori sul cofano!
+      - Notaio Sgorbi: Il defunto non risulta trasferibile!
+
+  - consegna: carro
+    a: rimessa_zio
+    testo: Porta il carro alla rimessa di zio Ulisse, in fondo al pontile
+    parla:
+      - Zia Argia: Bravo. Adesso alla sua rimessa, in fondo al pontile. E frena, che lì il lago è gratis.
+
+riuscita:
+  - Zia Argia: Apri. No, dal lato della testa.
+  - Zia Argia: Non è Ulisse. Sono due milioni di franchetti con la sua cravatta.
+  - Zia Argia: Tu non hai visto niente. E mi raccomando, piangi.
+fallita:
+  - Zia Argia: Ulisse avrebbe fatto meglio. Da morto.
+  - Zia Argia: Tranquillo, il funerale lo rifanno. Requie fattura a tentativo.

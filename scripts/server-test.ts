@@ -50,6 +50,7 @@ try {
   check('due salvataggi insieme: ne vince uno', both.map((r) => r.status).sort().join() === '200,409');
   const list = await call(base, '/content/missioni.json'), files = JSON.parse(list.body).files as { name: string; text: string }[];
   check('elenca le missioni col testo', list.status === 200 && files.length === 3 && files.every((f) => f.name.endsWith('.yaml') && f.text.includes('titolo')));
+  check('senza storie, elenco vuoto', JSON.stringify(JSON.parse(list.body).storie) === '[]');
   check('se non è cambiato niente non le rimanda', (await call(base, '/content/missioni.json', { headers: { 'if-none-match': list.etag } })).status === 304);
   writeFileSync(join(dir, 'missioni/nuova.yaml'), 'titolo: Nuova\n');
   check('se ne aggiungi una se ne accorge', JSON.parse((await call(base, '/content/missioni.json', { headers: { 'if-none-match': list.etag } })).body).files.length === 4);

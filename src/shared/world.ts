@@ -133,13 +133,13 @@ export type SimEvent =
   | { type: 'conto'; how: 'steso' | 'fermo'; amount: number; saved: boolean }
   | { type: 'avvocato'; fee: number }
   | { type: 'pacco'; x: number; z: number }
-  | { type: 'missione'; what: 'inizio' | 'tappa' | 'riuscita' | 'fallita'; title: string; reward: number; why?: Failure };
+  | { type: 'missione'; what: 'inizio' | 'tappa' | 'riuscita' | 'fallita'; title: string; reward: number; why?: Failure; /** Only when it went well. */ id?: string };
 
 /** Cash and reputation. The multiplier applies to every crime, and dies with you. */
 export interface Purse { money: number; mult: number }
 /** What Lete wants: the paint, plus a little something per stamp he has never seen. */
 export const PAINT_PRICE = 200, PER_STAMP = 100, LAWYER_FEE = 400;
-const FARES: Partial<Record<PropKind, number>> = { lampione: 20, semaforo: 20, telefono: 30, idrante: 15 };
+const FARES: Partial<Record<PropKind, number>> = { lampione: 20, semaforo: 20, telefono: 30, idrante: 15, lapide: 25 };
 
 /** Live multipliers for the tuning panel. All 1 = the catalogue as written. */
 export interface Tuning { maxSpeed: number; engine: number; brake: number; steer: number; grip: number; drift: number; slide: number; damage: number; traffic: number; people: number; police: number }
@@ -290,7 +290,7 @@ export class World {
       const spec = VEHICLES[s.type];
       if (!spec) throw new Error(`veicolo "${s.type}" non in catalogo`);
       const p = this.city.place(s.place), v = this.addVehicle(spec, s.color ?? '#cccccc', 'fisso');
-      Object.assign(v, { x: p.x, z: p.z, h: p.h, active: true, home: { x: p.x, z: p.z, h: p.h } });
+      Object.assign(v, { x: p.x, z: p.z, h: p.h, active: true, damage: s.damage ?? 0, home: { x: p.x, z: p.z, h: p.h } });
     }
     this.live = this.vehicles.filter((v) => v.active);
     this.city.props.forEach((p, i) => {
@@ -485,6 +485,8 @@ export class World {
   private autopilot(v: Vehicle): Input {
     if (!v.ai || !v.driven || v.burning > 0 || v.wreck > 0) return NO_INPUT;
     if (v.spec.police) return this.police!.control(v);
+    const orders = v.role === 'missione' ? this.missions.control(v) : null;
+    if (orders) return orders;
     // people in the middle of a mission notice who is behind them
     const hunted = v.role === 'missione' && this.player.mode === 'guida' && Math.hypot(v.x - this.player.x, v.z - this.player.z) < 60;
     return this.traffic!.drive(v, v.ai, hunted ? 20 : 0, this.traffic!.wander);

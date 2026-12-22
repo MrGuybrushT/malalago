@@ -1,0 +1,68 @@
+# La storia che lega le missioni. Istruzioni in docs/missioni.md
+titolo: Loculo vista lago
+capitolo: Capitolo uno
+mappa: malalago
+debito: 1000000
+
+apertura:
+  - Torni a Malalago per il funerale di zio Ulisse, contrabbandiere. Annegato in un lago in cui nuotava benissimo.
+  - Il funerale è rimandato finché qualcuno non paga la bara. È a noleggio.
+  - Dottoressa Nebbia: Fiduciaria Nebbia e Nebbia. Suo zio Le lascia un'auto, una chiave e un milione di debiti.
+  - Dottoressa Nebbia: L'auto è bruciata solo a metà. La chiave non apre niente. Il debito funziona perfettamente.
+  - Dottoressa Nebbia: Sul lungolago c'è un telefono che squilla. È per Lei. Da oggi è sempre per Lei.
+
+# Dopo ogni missione: cosa dice chi avanza i soldi, e quanto gli devi da lì in poi.
+rate:
+  - missione: quattordici-vecchiette
+    debito: 1012000
+    parla:
+      - Dottoressa Nebbia: Abbiamo registrato la Sua prima rata, tremila franchetti. Gli interessi erano quindicimila.
+  - missione: cioccolato-per-la-zia
+    debito: 1031500
+    parla:
+      - Dottoressa Nebbia: Seconda rata ricevuta. Il debito sale, ma con più garbo.
+  - missione: revisione-dei-conti
+    debito: 1058000
+    parla:
+      - Dottoressa Nebbia: Con il ragionier Pozzi in ferie nessuno sa più calcolare gli interessi. Nel dubbio li abbiamo raddoppiati.
+      - Dottoressa Nebbia: Ah, il funerale di Suo zio si fa. Pare che qualcuno abbia pagato la bara.
+  - missione: chi-porta-la-bara
+    debito: 1090000
+    parla:
+      - Dottoressa Nebbia: Mi dicono che il funerale è finito prima del previsto. Nessuna rata, oggi? Lo annoto. Con la penna rossa.
+  - missione: la-percentuale
+    debito: 1127000
+  - missione: bara-a-noleggio
+    debito: 1169000
+  - missione: il-registro
+    debito: 1216000
+
+# Uno per ogni scelta dell'ultima missione.
+finali:
+  - missione: loculo-vista-lago
+    scelta: nebbia
+    debito: 1
+    cartolina:
+      - Caro nipote,
+      - hai pagato i miei debiti con i miei soldi. Commovente, e cretino.
+      - Il franchetto che avanza lasciaglielo. Senza un debito non sanno più come chiamarti.
+      - Il loculo resta tuo. Non c'è fretta.
+    firma: zio U.
+  - missione: loculo-vista-lago
+    scelta: cantonata
+    debito: 1240000
+    cartolina:
+      - Caro nipote,
+      - hai dato due milioni a un uomo che paga il caffè a rate.
+      - Adesso la legge è dalla tua parte. Io mi sposterei.
+      - Il loculo resta tuo. Con Nebbia ancora in giro, lo terrei arieggiato.
+    firma: zio U.
+  - missione: loculo-vista-lago
+    scelta: loculo
+    debito: 0
+    cartolina:
+      - Caro nipote,
+      - ci hai messo otto lavori e quattro funerali, ma ci sei arrivato. Da morti si campa benissimo.
+      - Qui c'è il mare. Non mi piace, non si vede l'altra riva.
+      - Non rispondere. Sei sepolto.
+    firma: zio U.

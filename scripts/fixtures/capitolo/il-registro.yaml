@@ -1,0 +1,45 @@
+titolo: Il registro dei loculi
+mappa: malalago
+da: telefono_cimitero
+richiede: bara-a-noleggio
+premio: 14000
+
+parla:
+  - Custode Abele: Sono Abele, il custode dell'Isola. Ho cinque chiavi come la Sua. Quattro le ho già usate.
+  - Custode Abele: Il registro è su un furgone dell'archivio, in dogana. Stasera bruciano tutto. Fanno posto ad altri registri.
+  - Custode Abele: Me lo porti. Qui la gente legge poco, ma ha tempo.
+
+tappe:
+  - prendi: archivio
+    testo: Ruba il furgone dell'archivio, in dogana
+    metti: { nome: archivio, veicolo: furgone, dove: piazzale_archivio, colore: "#8d9478" }
+
+  - raccogli: [busta_bar, ponte_corso, busta_hotel]
+    con: archivio
+    testo: Il portellone era aperto. Recupera le pagine volate via.
+    timbri: 2
+    parla:
+      - Custode Abele: Il portellone di quel furgone non chiude. Lo so perché l'ho venduto io.
+      - Custode Abele: Mancano tre pagine. I dazieri invece ci sono tutti.
+
+  - semina:
+    testo: Non portarti i dazieri al cimitero. Semina tutti.
+    parla:
+      - Custode Abele: Prima li perda per strada. Qui i parcheggi sono contati, e Le ripeto, in tutti i sensi.
+
+  - consegna: archivio
+    a: cimitero
+    testo: Porta il registro al custode, in mezzo ai loculi
+    parla:
+      - Custode Abele: Venga dal viale. Ormai i vicini non si lamentano.
+
+riuscita:
+  - Custode Abele: Vediamo. Fila due, vista lago, cinque loculi. Tutti pagati lo stesso giorno.
+  - Custode Abele: "Uno: Balestra Ines. Due: Cavagna Rosalba. Tre: Mombelli Pia. Investite, tutte con la borsetta."
+  - Custode Abele: Cucivano i doppifondi per Suo zio. Le altre due vecchiette passavano di lì.
+  - Custode Abele: "Quattro: Pozzi, ragioniere. Risulta in ferie permanenti. Era quello che contava i soldi."
+  - Custode Abele: Tutti i soci di Ulisse. E li ha sistemati Lei, uno per uno. Complimenti, credevo servisse una ditta.
+  - Custode Abele: Cinque. Qui c'è il Suo nome.
+  - Custode Abele: Pagato in contanti, da Ulisse. La settimana dopo il suo funerale.
+fallita:
+  - Custode Abele: Non si preoccupi. Io aspetto. È il mio mestiere.

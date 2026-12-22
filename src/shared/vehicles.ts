@@ -56,6 +56,13 @@ export const VEHICLES: Record<string, VehicleSpec> = {
     shape: { height: 1.42, hood: 0.88, hoodLen: 1.35, cabinFrom: -1.45, cabinTo: 0.85, taper: 0.78, wheelR: 0.34, spoiler: false, rack: false },
     pitch: 50,
   },
+  carro: {
+    id: 'carro', name: 'Notabile Eterna', mass: 1650, halfW: 0.98, halfL: 2.75,
+    maxSpeed: 28, reverseMax: 7, engine: 12, brake: 25, turnRate: 2.35,
+    latAccelGrip: 12, latAccelDrift: 17, gripNormal: 9, driftFollow: 2.2,
+    shape: { height: 1.55, hood: 0.9, hoodLen: 1.3, cabinFrom: -2.6, cabinTo: 1.3, taper: 0.86, wheelR: 0.35, spoiler: false, rack: false },
+    pitch: 42,
+  },
   pattuglia: {
     id: 'pattuglia', name: 'Notabile di servizio', mass: 1350, halfW: 0.94, halfL: 2.25,
     maxSpeed: 32, reverseMax: 10, engine: 15, brake: 31, turnRate: 2.8,

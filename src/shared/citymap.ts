@@ -24,13 +24,13 @@ export const GROUND: Record<GroundCode, { name: string; drivable: boolean; grip:
   x: { name: 'sbarramento', drivable: false, grip: 1, drag: 0 },
 };
 
-export type DistrictStyle = 'centro' | 'ville' | 'depositi';
+export type DistrictStyle = 'centro' | 'ville' | 'depositi' | 'lungolago' | 'dogana' | 'cimitero';
 
 export interface CellRect { x: number; y: number; w: number; h: number }
 export interface District extends CellRect { id: string; name: string; style: DistrictStyle }
-export interface LotOverride extends CellRect { id: string; height?: number; roof?: 'tetto' | 'piano' | 'capannone'; wall?: string; roofColor?: string; /** Something happens in here. */ use?: 'carrozzeria'; /** Side of the entrance: north, east, south, west. Left out: the one facing most street. */ door?: 0 | 1 | 2 | 3 }
+export interface LotOverride extends CellRect { id: string; height?: number; roof?: 'tetto' | 'piano' | 'capannone'; wall?: string; roofColor?: string; /** Name on the roof, in letters a pigeon can read. Flat roofs only. */ sign?: string; /** Something happens in here. */ use?: 'carrozzeria'; /** Side of the entrance: north, east, south, west. Left out: the one facing most street. */ door?: 0 | 1 | 2 | 3 }
 export interface Place { id: string; x: number; y: number; heading?: number; radius?: number }
-export interface VehicleSpawn { type: string; place: string; color?: string }
+export interface VehicleSpawn { type: string; place: string; color?: string; /** 0..1, for cars that come with a past. */ damage?: number }
 
 export interface CityMapFile {
   format: number;
@@ -40,6 +40,8 @@ export interface CityMapFile {
   width: number;
   height: number;
   seed: number;
+  /** Other maps whose missions also run here, as long as the places they mention exist. */
+  missions?: string[];
   /** Ground level only for now. Present in the format so bridges won't need a migration (ADR-0010). */
   level: number;
   ground: string[];
@@ -65,6 +67,7 @@ export interface Building extends Box {
   /** Sides facing a street: north, east, south, west. Shops and awnings go there. */
   street: [boolean, boolean, boolean, boolean];
   seed: number;
+  sign?: string;
   /** Bodyshop: index into `City.garages`. The building is a U around the bay. */
   garage?: number;
 }
@@ -76,13 +79,14 @@ export const BAY = { halfW: 3.1, depth: 6.6, height: 3.5 };
 export type TreeKind = 'albero' | 'palma' | 'cipresso' | 'abete';
 export interface Tree { kind: TreeKind; x: number; z: number; r: number; size: number; solid: boolean }
 
-export type PropKind = 'lampione' | 'panchina' | 'cestino' | 'cono' | 'cassa' | 'idrante' | 'semaforo' | 'telefono';
+export type PropKind = 'lampione' | 'panchina' | 'cestino' | 'cono' | 'cassa' | 'idrante' | 'semaforo' | 'telefono' | 'lapide';
 export interface PropSpawn { kind: PropKind; x: number; z: number; h: number }
 
 export const PROP: Record<PropKind, { r: number; mass: number; breakSpeed: number }> = {
   lampione: { r: 0.2, mass: 160, breakSpeed: 7 },
   panchina: { r: 0.6, mass: 70, breakSpeed: 3 },
   cestino: { r: 0.35, mass: 20, breakSpeed: 0 },
+  lapide: { r: 0.45, mass: 130, breakSpeed: 2 },
   cono: { r: 0.25, mass: 4, breakSpeed: 0 },
   cassa: { r: 0.55, mass: 35, breakSpeed: 0 },
   idrante: { r: 0.25, mass: 120, breakSpeed: 6 },
@@ -108,6 +112,8 @@ export interface City {
   boxGrid: Box[][];
   treeGrid: Tree[][];
   code(cx: number, cy: number): GroundCode;
+  /** The district this point (metres) belongs to: the last one drawn wins, like paint. */
+  zoneAt(x: number, z: number): District | null;
   codeAt(x: number, z: number): GroundCode;
   place(id: string): { x: number; z: number; h: number; radius: number };
 }
@@ -128,9 +134,22 @@ const PALETTE: Record<DistrictStyle, { walls: string[]; roofs: string[]; flat: s
     roofs: ['#7c8f96', '#9aa6a3', '#b86b45', '#5f7f86'],
     flat: ['#a7aaa4', '#8e9592'],
   },
+  // faded grandeur, repainted every spring and regretted every autumn
+  lungolago: {
+    walls: ['#f6c6b0', '#f9e3a1', '#bfe0d4', '#f3efe2', '#e7b6c0', '#c4d8ea'],
+    roofs: ['#4f8f8a', '#c86a5a', '#5f7fa0', '#b9583f'],
+    flat: ['#efe4cf', '#e2d8c6'],
+  },
+  // the colour of a form in triplicate
+  dogana: {
+    walls: ['#b9b39a', '#a5ab93', '#c9bfa3', '#98a19c', '#bda98f'],
+    roofs: ['#77806f', '#8a7a66', '#6b7680'],
+    flat: ['#c3c1b0', '#aeb0a4'],
+  },
+  cimitero: { walls: ['#efe8d6', '#e4dcc8'], roofs: ['#6d5a5e'], flat: ['#f3ead8'] },
 };
 
-const HEIGHT: Record<DistrictStyle, [number, number]> = { centro: [7, 14], ville: [4.5, 7], depositi: [5.5, 9] };
+const HEIGHT: Record<DistrictStyle, [number, number]> = { centro: [7, 14], ville: [4.5, 7], depositi: [5.5, 9], lungolago: [9, 17], dogana: [6, 11], cimitero: [4.5, 5] };
 
 export function rawCode(f: CityMapFile, cx: number, cy: number): GroundCode {
   if (cx < 0 || cy < 0 || cx >= f.width || cy >= f.height) return 'f';
@@ -262,6 +281,7 @@ export function buildCity(file: CityMapFile, draft = false): City {
   const { cell, width: W, height: H } = file;
   const code = (cx: number, cy: number) => rawCode(file, cx, cy);
   const codeAt = (x: number, z: number) => code(Math.floor(x / cell), Math.floor(z / cell));
+  const zoneAt = (x: number, z: number) => file.districts.findLast((d) => x >= d.x * cell && z >= d.y * cell && x < (d.x + d.w) * cell && z < (d.y + d.h) * cell) ?? null;
   const districtAt = (cx: number, cy: number): DistrictStyle => {
     let s: DistrictStyle = 'centro';
     for (const d of file.districts) if (cx >= d.x && cy >= d.y && cx < d.x + d.w && cy < d.y + d.h) s = d.style;
@@ -297,7 +317,7 @@ export function buildCity(file: CityMapFile, draft = false): City {
     const [lo, hi] = HEIGHT[style];
     const small = r.w * r.h <= 4;
     const roll = rnd();
-    const roof = o?.roof ?? (style === 'depositi' ? (roll < 0.65 ? 'capannone' : 'piano') : small && roll < 0.8 ? 'tetto' : roll < 0.45 ? 'tetto' : 'piano');
+    const roof = o?.roof ?? (style === 'cimitero' ? 'piano' : style === 'depositi' ? (roll < 0.65 ? 'capannone' : 'piano') : small && roll < 0.8 ? 'tetto' : roll < 0.45 ? 'tetto' : 'piano');
     const pick = (a: string[]) => a[Math.floor(rnd() * a.length)];
     buildings.push({
       lot: { x: r.x, y: r.y, w: r.w, h: r.h }, id: o?.id,
@@ -306,7 +326,7 @@ export function buildCity(file: CityMapFile, draft = false): City {
       height: o?.height ?? Math.round((lo + rnd() * (hi - lo)) * 2) / 2,
       wall: o?.wall ?? pick(pal.walls),
       roofColor: o?.roofColor ?? pick(roof === 'piano' ? pal.flat : pal.roofs),
-      roof, style, street, seed,
+      roof, style, street, seed, ...(o?.sign && roof === 'piano' ? { sign: o.sign } : {}),
     });
     const door = o?.use === 'carrozzeria' && r.w > 1 && r.h > 1 ? doorSide(file, o) : null;
     if (door) {
@@ -358,6 +378,10 @@ export function buildCity(file: CityMapFile, draft = false): City {
       for (const [ax, az] of [[2.2, 2.4], [6, 3.4], [3.6, 6.4]]) {
         trees.push({ kind: rnd() < 0.7 ? 'abete' : 'albero', x: ox + ax + rnd() - 0.5, z: oz + az + rnd() - 0.5, r: 0.4, size: 0.9 + rnd() * 0.5, solid: false });
       }
+    } else if (c === 'p' && districtAt(cx, cy) === 'cimitero') {
+      // neat rows, facing the lake: the only people in town who respect a queue
+      if (rnd() < 0.2) { if (clear(ox + 4, oz + 4)) trees.push({ kind: 'cipresso', x: ox + 4, z: oz + 4, r: 0.4, size: 1 + rnd() * 0.4, solid: true }); }
+      else if (rnd() < 0.6) for (const ax of [1.4, 4, 6.6]) if (clear(ox + ax, oz + 4)) props.push({ kind: 'lapide', x: ox + ax, z: oz + 4, h: (rnd() - 0.5) * 0.2 });
     } else if (c === 'p') {
       if (rnd() < 0.42) {
         const x = ox + 2.4 + rnd() * 3.2, z = oz + 2.4 + rnd() * 3.2;
@@ -432,7 +456,7 @@ export function buildCity(file: CityMapFile, draft = false): City {
 
   const placeMap = new Map(file.places.map((p) => [p.id, p]));
   return {
-    file, size: { x: W * cell, z: H * cell }, buildings, garages, bays, signals, lit: blob.map((b) => (withLights.has(b) ? b : -1)), trees, props, barriers, boxGrid, treeGrid, code, codeAt,
+    file, size: { x: W * cell, z: H * cell }, buildings, garages, bays, signals, lit: blob.map((b) => (withLights.has(b) ? b : -1)), trees, props, barriers, boxGrid, treeGrid, code, codeAt, zoneAt,
     place(id) {
       const p = placeMap.get(id);
       if (!p) throw new Error(`luogo "${id}" inesistente`);

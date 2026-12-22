@@ -1,20 +1,25 @@
 import { DT } from './constants';
-import { BREAKABLES, type Line, type Mission, type Step } from './missionfile';
+import { BREAKABLES, type Choice, type Line, type Mission, type Step } from './missionfile';
 import { VEHICLES } from './vehicles';
 import { WEAPON_IDS, type Pockets } from './weapons';
-import type { Vehicle, World } from './world';
+import { NO_INPUT, type Input, type Vehicle, type World } from './world';
 
-export interface Mark { kind: 'telefono' | 'meta' | 'pacco' | 'auto'; x: number; z: number; r: number; /** Vehicle, when the mark sits on one. */ vehicle: number }
-export interface Progress { money: number; mult: number; done: string[]; arms?: Pockets }
-export type Failure = 'arresto' | 'ricovero' | 'auto' | 'tempo';
+export interface Mark { kind: 'telefono' | 'meta' | 'pacco' | 'auto'; x: number; z: number; r: number; /** Vehicle, when the mark sits on one. */ vehicle: number; /** Worth writing next to it. */ label?: string }
+export interface Progress { money: number; mult: number; done: string[]; arms?: Pockets; /** Mission id -> the ending picked. */ choices?: Record<string, string> }
+export type Failure = 'arresto' | 'ricovero' | 'auto' | 'tempo' | 'danni';
 
-interface Job { m: Mission; i: number; t: number; n: number; left: string[]; cars: Map<string, number> }
+interface Job { m: Mission; i: number; t: number; n: number; left: string[]; cars: Map<string, number>; duties: Map<number, Duty> }
+/** What a car with orders is up to: tailing another one, or on its way somewhere. */
+interface Duty { follows: string | null; to: string | null; speed: number; field: Int32Array | null; direct: boolean; free: boolean; /** Seconds until not having caught up yet counts as never. 0 = has had you in sight. */ late: number }
 const ANSWER = 2.6;
+/** Metres after which people stop tailing you and start telling the story. */
+const SHAKEN = 90;
 
 /** Whoever is on the phone, and what they want this time. Runs inside the simulation: same input, same mess. */
 export class Missions {
   list: Mission[] = [];
   readonly done = new Set<string>();
+  readonly choices = new Map<string, string>();
   job: Job | null = null;
   /** The line being spoken, if any. */
   line: Line | null = null;
@@ -63,7 +68,7 @@ export class Missions {
 
   /** `from`: skip ahead, for whoever is writing the mission. Cars set up by the skipped steps are still there. */
   start(m: Mission, from = 0) {
-    this.job = { m, i: 0, t: 0, n: 0, left: [], cars: new Map() };
+    this.job = { m, i: 0, t: 0, n: 0, left: [], cars: new Map(), duties: new Map() };
     this.hush();
     this.talk = [...m.intro];
     this.w.events.push({ type: 'missione', what: 'inizio', title: m.title, reward: m.reward });
@@ -81,7 +86,10 @@ export class Missions {
       const spec = VEHICLES[p.type], v = w.vehicles.find((o) => o.role === 'missione' && !o.active && o.spec === spec) ?? w.addVehicle(spec, '#cccccc', 'missione');
       v.color = p.color ?? '#e07a3f';
       j.cars.set(p.name, v.id);
+      const lead = p.follows ? this.carOf(p.follows) : null;
+      if (p.follows || p.to || p.speed) j.duties.set(v.id, { follows: p.follows ?? null, to: p.to ?? null, speed: p.speed ?? spec.maxSpeed * 0.8, field: null, direct: !!lead, free: false, late: 60 });
       const at = w.city.place(p.place), roads = w.traffic?.roads;
+      if (lead?.ai && roads && this.queue(v, lead)) { v.hot = true; continue; }
       if (p.drives && roads) {
         const lanes = [...roads.nodes].sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
         if (lanes.some((n) => w.traffic!.enter(v, n))) { v.hot = true; continue; }
@@ -94,10 +102,24 @@ export class Missions {
     }
   }
 
+  /** Takes its place in the procession: same lane, a couple of cells behind whoever is in front. */
+  private queue(v: Vehicle, lead: Vehicle): boolean {
+    const w = this.w, roads = w.traffic!.roads;
+    let n = roads.nearest(lead.x, lead.z, lead.h, 20);
+    for (let back = 0; n && back < 6; back++) {
+      const d: number = n.d, before: number | undefined = n.prev.find((q) => roads.nodes[q].d === d);
+      n = before === undefined ? null : roads.nodes[before];
+      if (!n || Math.hypot(n.x - lead.x, n.z - lead.z) < 13.5) continue;
+      for (const o of w.live) if (o.role === 'traffico' && o.id !== w.player.vehicle && Math.hypot(o.x - n.x, o.z - n.z) < 13) w.retire(o);
+      if (w.traffic!.enter(v, n)) return true;
+    }
+    return false;
+  }
+
   private enter(i: number) {
     const j = this.job!, s = j.m.steps[i], g = s.goal;
     j.i = i; j.n = 0; j.t = s.time;
-    j.left = g.do === 'raccogli' ? [...g.places] : [];
+    j.left = g.do === 'raccogli' ? [...g.places] : g.do === 'stacca' ? [...g.cars] : [];
     this.stage(s);
     this.talk.push(...s.say);
     if (s.arm) this.w.arms.give(s.arm);
@@ -112,6 +134,31 @@ export class Missions {
     const wanted = (g?.do === 'investi' || g?.do === 'elimina') && g.what === 'vecchiette';
     if (wanted && folk.ladies < 0.5) folk.convene();
     folk.ladies = wanted ? 0.5 : 0.12;
+  }
+
+  /** The wheel of a car with orders. Null: no orders, drive like everybody else. */
+  control(v: Vehicle): Input | null {
+    const w = this.w, j = this.job, d = j?.duties.get(v.id), t = w.traffic;
+    if (!j || !d || d.free || !v.ai || !t) return null;
+    let lead = d.follows ? this.carOf(d.follows) : null;
+    // a procession: each behind the next, until somebody steals the guest of honour. Then it's everybody for himself.
+    for (let up = lead; up;) { if (up.id === w.player.vehicle) { lead = up; break; } const o = j.duties.get(up.id); up = o?.follows ? this.carOf(o.follows) : null; }
+    if (d.follows && Missions.lost(lead)) return null;
+    if (!lead && !d.to) return t.drive(v, v.ai, d.speed, t.wander);
+    const at = lead ?? w.city.place(d.to!), dist = Math.hypot(at.x - v.x, at.z - v.z), speed = Math.hypot(v.vx, v.vz), chase = !!lead && lead.id === w.player.vehicle;
+    if (!d.field || (lead && (w.tick + v.id * 7) % 40 === 0)) { const n = t.roads.nearest(at.x, at.z, lead ? lead.h : null, 130); if (n) d.field = t.roads.distances(n.id); }
+    if (lead && (w.tick + v.id) % 6 === 0) {
+      const was = d.direct;
+      d.direct = dist < (chase ? 45 : 20) && w.sees(v.x, v.z, lead.x, lead.z, true);
+      if (was && !d.direct) t.reroute(v, v.ai);
+    }
+    const pace = lead ? Math.hypot(lead.vx, lead.vz) : 0;
+    // they'll shunt you down the road, but once you've stopped they only lean on the horn
+    if (!lead ? dist < 14 : chase ? pace < 2 && dist < 6.5 : dist < 7.5 + speed * 0.5) return { ...NO_INPUT, brake: speed > 0.8 ? 1 : 0, handbrake: speed <= 0.8 };
+    const want = !lead ? d.speed : chase ? Math.min(d.speed, pace + 4 + dist * 0.3) : Math.min(d.speed, Math.max(2, pace + (dist - 9) * 0.7));
+    if (d.direct && lead) { v.ai.blocked = 0; return t.steerTo(v, v.ai, lead.x, lead.z, want, speed); }
+    const f = d.field;
+    return t.drive(v, v.ai, Math.max(3, want), f ? (n) => n.next.reduce((a, b) => ((f[b.to] < 0 ? 1e6 : f[b.to]) < (f[a.to] < 0 ? 1e6 : f[a.to]) ? b : a)) : t.wander);
   }
 
   private carOf(name: string): Vehicle | null { const id = this.job?.cars.get(name); return id === undefined ? null : this.w.vehicles[id]; }
@@ -141,6 +188,10 @@ export class Missions {
       if (name && j.cars.has(name) && Missions.lost(this.carOf(name))) { this.fail('auto'); return; }
     }
 
+    if (j.m.steps[j.i].whole) {
+      const g = j.m.steps[j.i].goal, v = 'car' in g && g.car ? this.carOf(g.car) : null;
+      if (v && 1 - v.damage < j.m.steps[j.i].whole) { this.fail('danni'); return; }
+    }
     const s = j.m.steps[j.i], g = s.goal, at = (x: number, z: number, r: number) => Math.hypot(p.x - x, p.z - z) < r;
     const slow = Math.hypot(p.vx, p.vz) < 2, up = p.mode === 'piedi' || p.mode === 'guida';
     const inside = (name?: string) => !name || (p.mode === 'guida' && p.vehicle === j.cars.get(name));
@@ -171,22 +222,40 @@ export class Missions {
       // lost them already? Somebody has recognised you.
       if (s.stamps && w.police && w.police.wanted.level === 0) w.police.accuse(s.stamps);
       j.n += DT; ok = j.n >= g.n;
+    } else if (g.do === 'stacca') {
+      if (inside(g.car)) for (const name of j.left) {
+        const v = this.carOf(name);
+        const d = v && j.duties.get(v.id), far = v ? Math.hypot(v.x - p.x, v.z - p.z) : Infinity;
+        if (d) d.late = far < SHAKEN * 0.7 ? 0 : Math.max(0, d.late - DT); // nobody is shaken off before showing up
+        if (!Missions.lost(v) && (far < SHAKEN || (d && d.late > 0))) continue;
+        j.left = j.left.filter((x) => x !== name); j.n++;
+        if (d) { d.free = true; if (v!.ai) w.traffic?.reroute(v!, v!.ai); }
+        w.events.push({ type: 'pacco', x: p.x, z: p.z });
+      }
+      ok = !j.left.length;
+    } else if (g.do === 'scegli') {
+      const c = inside(g.car) && slow && up ? g.from.find((o) => { const q = w.city.place(o.place); return at(q.x, q.z, q.radius + 1.5); }) : undefined;
+      if (c) { this.next(c); return; }
     } else { j.n += DT; ok = j.n >= g.n; }
 
     if (ok) { this.next(); return; }
     if (s.time && !this.talk.length && !this.line) { j.t -= DT; if (j.t <= 0) this.fail('tempo'); }
   }
 
-  private next() {
-    const j = this.job!, w = this.w;
+  /** Say something outside of any job: the story does this between one phone call and the next. */
+  tell(lines: Line[]) { this.talk.push(...lines); }
+
+  private next(choice?: Choice) {
+    const j = this.job!, w = this.w, reward = choice?.reward ?? j.m.reward;
     if (j.i + 1 < j.m.steps.length) { w.events.push({ type: 'missione', what: 'tappa', title: j.m.title, reward: 0 }); this.enter(j.i + 1); return; }
     this.job = null;
     this.done.add(j.m.id);
     this.hush();
-    this.talk = [...j.m.won];
-    w.purse.money += j.m.reward;
+    if (choice) this.choices.set(j.m.id, choice.name);
+    this.talk = [...(choice?.won ?? []), ...j.m.won];
+    w.purse.money += reward;
     w.purse.mult = Math.min(9, w.purse.mult + 1);
-    w.events.push({ type: 'missione', what: 'riuscita', title: j.m.title, reward: j.m.reward });
+    w.events.push({ type: 'missione', what: 'riuscita', title: j.m.title, reward, id: j.m.id });
     this.crowd();
   }
   private fail(why: Failure) {
@@ -211,22 +280,23 @@ export class Missions {
     if (g.do === 'vai' || g.do === 'consegna') return [place(g.place, 'meta')];
     if (g.do === 'raccogli') return j.left.map((id) => place(id, 'pacco'));
     if (g.do === 'distruggi') return car(g.car);
+    if (g.do === 'scegli') return g.from.map((c) => ({ ...place(c.place, 'meta'), label: c.text }));
     if (g.do === 'vernicia') return w.city.garages.map((q) => ({ kind: 'meta', x: q.x, z: q.z, r: 2.6, vehicle: -1 }));
     return [];
   }
   /** What the notebook in the corner says. */
-  note(): { title: string; text: string; count: string; time: number } | null {
+  note(): { title: string; text: string; count: string; time: number; /** 0..1 left of whatever must arrive in one piece, -1 if nobody cares. */ whole: number } | null {
     const j = this.job;
     if (!j) return null;
     const s = j.m.steps[j.i], g = s.goal;
-    const count = g.do === 'investi' || g.do === 'elimina' || g.do === 'spacca' ? `${Math.min(j.n, g.n)} / ${g.n}` : g.do === 'raccogli' ? `${j.n} / ${g.places.length}`
+    const count = g.do === 'investi' || g.do === 'elimina' || g.do === 'spacca' ? `${Math.min(j.n, g.n)} / ${g.n}` : g.do === 'raccogli' ? `${j.n} / ${g.places.length}` : g.do === 'stacca' ? `${j.n} / ${g.cars.length}`
       : g.do === 'guadagna' ? `${Math.min(j.n, g.n)} / ${g.n}` : g.do === 'resisti' || g.do === 'aspetta' ? `${Math.max(0, Math.ceil(g.n - j.n))} s` : '';
-    return { title: j.m.title, text: s.text, count, time: s.time ? j.t : -1 };
+    return { title: j.m.title, text: s.text, count, time: s.time ? j.t : -1, whole: s.whole && 'car' in g && g.car ? 1 - (this.carOf(g.car)?.damage ?? 1) : -1 };
   }
 
   /** The car this step wants destroyed, -1 if none: guns should know what they're for. */
   prey(): number { const g = this.current?.goal; return g?.do === 'distruggi' ? this.job!.cars.get(g.car) ?? -1 : -1; }
 
-  save(): Progress { return { ...this.w.purse, done: [...this.done], arms: { ...this.w.arms.ammo } }; }
-  restore(p: Progress) { Object.assign(this.w.purse, { money: p.money, mult: p.mult }); this.done.clear(); for (const id of p.done) this.done.add(id); for (const id of WEAPON_IDS) if (p.arms?.[id]) this.w.arms.ammo[id] = p.arms[id]; }
+  save(): Progress { return { ...this.w.purse, done: [...this.done], arms: { ...this.w.arms.ammo }, choices: Object.fromEntries(this.choices) }; }
+  restore(p: Progress) { Object.assign(this.w.purse, { money: p.money, mult: p.mult }); this.done.clear(); for (const id of p.done) this.done.add(id); this.choices.clear(); for (const [k, c] of Object.entries(p.choices ?? {})) this.choices.set(k, c); for (const id of WEAPON_IDS) if (p.arms?.[id]) this.w.arms.ammo[id] = p.arms[id]; }
 }

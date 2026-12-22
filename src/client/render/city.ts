@@ -46,7 +46,7 @@ export class CityMeshes {
         for (let x = kx * CHUNK - REACH; x < (kx + 1) * CHUNK + REACH; x++) cells += row[Math.max(0, Math.min(W - 1, x))];
       }
       const bs = buildings.get(k) ?? [], rs = barriers.get(k) ?? [], ts = green.get(k) ?? [], ps = bays.get(k) ?? [];
-      const sig = cells + JSON.stringify([bs, rs, ts, ps, city.file.districts.filter((d) => d.style === 'depositi').map((d) => [d.x, d.y, d.w, d.h])]);
+      const sig = cells + JSON.stringify([bs, rs, ts, ps, city.file.districts.filter((d) => d.style === 'depositi' || d.style === 'dogana').map((d) => [d.x, d.y, d.w, d.h])]);
       const old = this.built.get(k);
       if (old?.sig === sig) continue;
       if (old) this.drop(old.group);
@@ -70,7 +70,7 @@ function buildChunk(city: City, roads: Roads, kx: number, ky: number, buildings:
   const { width: W, height: H, cell: C } = city.file;
   const ground = new Sculptor(), solid = new Sculptor();
   const clampCode = (x: number, y: number): GroundCode => city.code(Math.max(0, Math.min(W - 1, x)), Math.max(0, Math.min(H - 1, y)));
-  const industrial = (cx: number, cy: number) => city.file.districts.some((d) => d.style === 'depositi' && cx >= d.x && cy >= d.y && cx < d.x + d.w && cy < d.y + d.h);
+  const industrial = (cx: number, cy: number) => city.file.districts.some((d) => (d.style === 'depositi' || d.style === 'dogana') && cx >= d.x && cy >= d.y && cx < d.x + d.w && cy < d.y + d.h);
   const water: number[] = [];
   const foam = new Sculptor();
 
@@ -205,6 +205,7 @@ function kerbs(g: Sculptor, city: City, cx: number, cy: number, C: number, c: Gr
 }
 
 // ---------------------------------------------------------------- buildings
+const SHOPS = new Set<Building['style']>(['centro', 'lungolago']);
 const AWNINGS = ['#d7443a', '#2f7f79', '#e59c2f', '#3f6fb0', '#9c4f7c'];
 
 function sculptBuilding(s: Sculptor, b: Building) {
@@ -246,6 +247,8 @@ function sculptBuilding(s: Sculptor, b: Building) {
     s.box(x0, h, z0, x0 + p, h + up, z1, c, 0, KERB); s.box(x1 - p, h, z0, x1, h + up, z1, c, 0, KERB);
     s.shellBox(x0, h, z0, x1, h + up, z0 + p, T); s.shellBox(x0, h, z1 - p, x1, h + up, z1, T);
     s.shellBox(x0, h, z0, x0 + p, h + up, z1, T); s.shellBox(x1 - p, h, z0, x1, h + up, z1, T);
+    if (b.sign) { roofSign(s, b, b.sign); return; }
+    if (b.style === 'cimitero') return;
     const spot = () => [x0 + 1.8 + rnd() * Math.max(0, w - 3.6), z0 + 1.8 + rnd() * Math.max(0, d - 3.6)];
     const units = 1 + Math.floor((w * d) / 110);
     for (let i = 0; i < units; i++) {
@@ -260,6 +263,32 @@ function sculptBuilding(s: Sculptor, b: Building) {
     }
     if (rnd() < 0.5) { const [ux, uz] = spot(); s.box(ux - 0.9, h, uz - 0.9, ux + 0.9, h + 0.25, uz + 0.9, '#f3efe2', 0.07, '#8fd0dc'); }
   }
+}
+
+/** Three by five dots: enough for any name, provided nobody needs lower case. */
+const DOTS: Record<string, string> = {
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111',
+  J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101110011', R: '110101110101101',
+  S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
+  0: '010101101101010', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100110101010', 7: '111001010010010', 8: '010101010101010', 9: '010101011001110',
+  '&': '010101010101011', "'": '010010000000000', ' ': '000000000000000',
+};
+/** The name of the place, laid flat on its roof on a dark board. Two lines if it has two words and that reads bigger. */
+function roofSign(s: Sculptor, b: Building, text: string) {
+  const { x0, z0, x1, z1, height: h } = b, w = x1 - x0 - 1.6, d = z1 - z0 - 1.6;
+  const fit = (lines: string[]) => { const cols = Math.max(...lines.map((l) => l.length)) * 4 - 1; return { lines, dot: Math.min(w / (cols + 2), d / (lines.length * 6 + 1)) }; };
+  const one = fit([text]), two = text.includes(' ') ? fit(text.split(' ')) : one, { lines, dot } = two.dot > one.dot ? two : one;
+  const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, cols = Math.max(...lines.map((l) => l.length)) * 4 - 1, rows = lines.length * 6 - 1;
+  s.box(mx - (cols / 2 + 1) * dot, h, mz - (rows / 2 + 1) * dot, mx + (cols / 2 + 1) * dot, h + 0.25, mz + (rows / 2 + 1) * dot, '#2f2636', 0.1);
+  lines.forEach((l, j) => [...l].forEach((ch, i) => {
+    const px = mx + (i * 4 - (l.length * 4 - 1) / 2) * dot, pz = mz + (j * 6 - rows / 2) * dot, bits = DOTS[ch] ?? DOTS[' '];
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
+      if (bits[r * 3 + c] !== '1' || (c && bits[r * 3 + c - 1] === '1')) continue; // runs of dots become one bar
+      let e = c + 1;
+      while (e < 3 && bits[r * 3 + e] === '1') e++;
+      s.box(px + c * dot, h + 0.25, pz + r * dot, px + e * dot, h + 0.55, pz + (r + 1.02) * dot, '#ffe9a3');
+    }
+  }));
 }
 
 function hipRoof(s: Sculptor, x0: number, z0: number, x1: number, z1: number, y: number, rise: number, color: string | number, tiles: boolean) {
@@ -281,8 +310,27 @@ function hipRoof(s: Sculptor, x0: number, z0: number, x1: number, z1: number, y:
   else { slope(se, ne, r0, r1); slope(nw, sw, r1, r0); slope(sw, se, r1, r1); slope(ne, nw, r0, r0); }
 }
 
+/** Walls of loculi: marble doors, a flower here, a red lamp there, and the odd one still to let. */
+function niches(s: Sculptor, b: Building, rnd: () => number) {
+  const { x0, z0, x1, z1, height: h } = b, rows = Math.max(1, Math.floor((h - 0.4) / 1.05)), alongX = x1 - x0 > z1 - z0;
+  const len = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.floor(len / 1.3)), step = len / n;
+  for (const face of [0, 1]) {
+    const P = (a: number, y: number, o: number): [number, number, number] => alongX ? (face ? [x0 + a, y, z1 + o] : [x1 - a, y, z0 - o]) : face ? [x1 + o, y, z1 - a] : [x0 - o, y, z0 + a];
+    const panel = (a0: number, a1: number, y0: number, y1: number, o: number, c: string) => s.quad(P(a0, y0, o), P(a1, y0, o), P(a1, y1, o), P(a0, y1, o), c);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < n; k++) {
+      const a = k * step, y = 0.3 + r * 1.05, u = rnd();
+      panel(a + 0.09, a + step - 0.09, y, y + 0.92, 0.03, '#8d8478');
+      if (u < 0.07) { panel(a + 0.16, a + step - 0.16, y + 0.07, y + 0.85, 0.05, '#2b2430'); continue; }
+      panel(a + 0.16, a + step - 0.16, y + 0.07, y + 0.85, 0.05, u < 0.4 ? '#fffaf0' : u < 0.7 ? '#e9dcd6' : '#d9e2e0');
+      panel(a + step * 0.3, a + step * 0.7, y + 0.52, y + 0.6, 0.07, '#a08a4a');
+      if (rnd() < 0.5) panel(a + step * 0.2, a + step * 0.36, y + 0.14, y + 0.34, 0.08, '#d7332b');
+      if (rnd() < 0.45) panel(a + step * 0.6, a + step * 0.84, y + 0.12, y + 0.4, 0.08, AWNINGS[Math.floor(rnd() * AWNINGS.length)]);
+    }
+  }
+}
 function facades(s: Sculptor, b: Building, rnd: () => number) {
   const { x0, z0, x1, z1, height: h } = b;
+  if (b.style === 'cimitero' && b.roof === 'piano') { niches(s, b, rnd); return; }
   const floors = Math.max(1, Math.floor((h - 0.6) / 3.1));
   const glass = '#3f5570', frame = shade(b.wall, 0.8);
   const awn = AWNINGS[Math.floor(rnd() * AWNINGS.length)];
@@ -296,15 +344,21 @@ function facades(s: Sculptor, b: Building, rnd: () => number) {
   for (const [i, len, P] of sides) {
     if (!b.street[i]) continue;
     const panel = (a0: number, a1: number, y0: number, y1: number, o: number, c: string) => s.quad(P(a0, o, y0), P(a1, o, y0), P(a1, o, y1), P(a0, o, y1), c);
+    if (b.sign) {
+      // the same name over the door, for people who don't fly
+      const cols = b.sign.length * 4 - 1, dot = Math.min(0.42, (len - 1) / (cols + 2)), top = Math.min(h - 0.25, 8.6), from = (len - cols * dot) / 2;
+      panel(from - dot, from + (cols + 1) * dot, top - dot * 7, top, 0.09, '#2f2636');
+      [...b.sign].forEach((ch, i) => { for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if ((DOTS[ch] ?? DOTS[' '])[r * 3 + c] === '1') { const a = from + (i * 4 + c) * dot, y = top - (r + 2) * dot; panel(a, a + dot * 1.02, y, y + dot * 1.02, 0.12, '#ffe9a3'); } });
+    }
     const n = Math.max(1, Math.floor((len - 1) / 2.6)), step = len / n;
     for (let f = 0; f < floors; f++) for (let k = 0; k < n; k++) {
       const c = step * (k + 0.5), y = f * 3.1 + 0.9;
-      if (f === 0 && b.style === 'centro') { panel(c - 0.95, c + 0.95, 0.1, 2.3, 0.03, k % 3 === 1 ? '#6b4637' : glass); continue; }
+      if (f === 0 && SHOPS.has(b.style)) { panel(c - 0.95, c + 0.95, 0.1, 2.3, 0.03, k % 3 === 1 ? '#6b4637' : glass); continue; }
       if (b.style === 'depositi') { if (f === 0 && k % 3 === 0) panel(c - 1.1, c + 1.1, 0, 2.7, 0.03, '#5d666b'); else panel(c - 0.9, c + 0.9, y + 0.8, y + 1.5, 0.03, glass); continue; }
       panel(c - 0.68, c + 0.68, y - 0.1, y + 1.6, 0.03, frame);
       panel(c - 0.5, c + 0.5, y, y + 1.45, 0.05, glass);
     }
-    if (b.style === 'centro' && len > 5 && rnd() < 0.75) {
+    if (SHOPS.has(b.style) && len > 5 && rnd() < 0.75) {
       const a0 = 0.7, a1 = Math.min(len - 0.7, a0 + 3 + rnd() * 5), bands = Math.round((a1 - a0) / 0.6);
       for (let k = 0; k < bands; k++) {
         const u = a0 + ((a1 - a0) * k) / bands, v = a0 + ((a1 - a0) * (k + 1)) / bands;
@@ -394,7 +448,9 @@ function propSculpt(kind: PropKind): Sculptor {
     s.box(-0.8, 0, -0.25, -0.65, 0.35, 0.25, '#3e4a52'); s.box(0.65, 0, -0.25, 0.8, 0.35, 0.25, '#3e4a52');
   } else if (kind === 'cestino') s.add(new THREE.CylinderGeometry(0.36, 0.3, 0.95, 8), '#3f8f7a', at(0, 0.48, 0), 0.06).add(new THREE.CircleGeometry(0.24, 8).rotateX(-Math.PI / 2), '#23302f', at(0, 0.97, 0));
   else if (kind === 'cono') s.add(new THREE.ConeGeometry(0.24, 0.8, 8), '#f0702c', at(0, 0.42, 0), 0.05).add(new THREE.CylinderGeometry(0.14, 0.19, 0.16, 8), '#fff4dc', at(0, 0.42, 0)).add(new THREE.BoxGeometry(0.55, 0.06, 0.55), '#d95f22', at(0, 0.03, 0), 0.04);
-  else if (kind === 'semaforo') {
+  else if (kind === 'lapide') {
+    s.box(-0.55, 0, -0.2, 0.55, 0.16, 1.15, '#cfc8bb', 0.05, '#7fa36a'); s.box(-0.42, 0.16, -0.16, 0.42, 1.15, 0.06, '#e9e3d6', 0.06); s.box(-0.22, 0.75, 0.06, 0.22, 0.83, 0.09, '#8d8478'); s.box(0.12, 0.16, 0.5, 0.36, 0.42, 0.74, '#e0563f', 0.03);
+  } else if (kind === 'semaforo') {
     s.box(-0.1, 0, -0.1, 0.1, 4.3, 0.1, '#2f5d62', 0.06);
     s.box(-0.07, 4.2, 0, 0.07, 4.35, 2.2, '#2f5d62', 0.05);
     s.box(-0.32, 4.15, 1.9, 0.32, 4.6, 4.1, '#f0c23c', 0.07, '#2a2530');

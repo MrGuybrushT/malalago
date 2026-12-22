@@ -50,17 +50,18 @@ async function serve(req: IncomingMessage, res: ServerResponse) {
   }
 }
 
-/** All the missions in one go, as text: the game does the reading. Empty folder, no missions, no drama. */
+/** All the missions, and the story that ties them together, in one go, as text: the game does the reading. Empty folder, no missions, no drama. */
 async function missions(req: IncomingMessage, res: ServerResponse) {
   try {
-    const dir = join(CONTENT_DIR, 'missioni');
-    const names = (await readdir(dir).catch(() => [])).filter((f) => /^[^.].*\.ya?ml$/.test(f)).sort().slice(0, 200);
-    const files: { name: string; text: string }[] = [];
-    for (const name of names) {
-      const s = await stat(join(dir, name)).catch(() => null);
-      if (s?.isFile()) files.push({ name, text: s.size > 64 * 1024 ? '' : await readFile(join(dir, name), 'utf8') });
-    }
-    const body = JSON.stringify({ files }), etag = `"${createHash('sha256').update(body).digest('hex').slice(0, 20)}"`;
+    const read = async (folder: string) => {
+      const dir = join(CONTENT_DIR, folder), files: { name: string; text: string }[] = [];
+      for (const name of (await readdir(dir).catch(() => [])).filter((f) => /^[^.].*\.ya?ml$/.test(f)).sort().slice(0, 200)) {
+        const s = await stat(join(dir, name)).catch(() => null);
+        if (s?.isFile()) files.push({ name, text: s.size > 64 * 1024 ? '' : await readFile(join(dir, name), 'utf8') });
+      }
+      return files;
+    };
+    const body = JSON.stringify({ files: await read('missioni'), storie: await read('storie') }), etag = `"${createHash('sha256').update(body).digest('hex').slice(0, 20)}"`;
     const same = req.headers['if-none-match'] === etag;
     res.writeHead(same ? 304 : 200, { ...HEADERS, 'content-type': MIME['.json'], 'cache-control': 'no-cache', etag }).end(same || req.method === 'HEAD' ? undefined : body);
   } catch (e) {

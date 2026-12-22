@@ -1,0 +1,62 @@
+titolo: Loculo vista lago
+mappa: malalago
+da: telefono_zia
+richiede: il-registro
+premio: 20000
+
+parla:
+  - Zia Argia: Lo so che è vivo. Mi ha scritto. Voleva la ricetta del brasato.
+  - Zia Argia: I due milioni li ho rimessi in una bara. Un'altra. Requie ci ha fatto lo sconto famiglia.
+  - Zia Argia: Nebbia li vuole, Tordo li vuole, i parenti li vogliono. Tu hai quattro ruote e una chiave.
+  - Zia Argia: Decidi tu. Io ho il brasato sul fuoco.
+
+tappe:
+  - prendi: carro
+    testo: Prendi il carro alla rimessa dello zio
+    metti: { nome: carro, veicolo: carro, dove: rimessa_zio, colore: "#2b2733" }
+
+  - stacca: [nebbia, socio, learco]
+    con: carro
+    testo: Li hai tutti addosso. Staccali.
+    timbri: 2
+    metti:
+      - { nome: nebbia, veicolo: berlina, dove: lungolago_est, colore: "#cfd9dc", segue: carro, velocita: 84 }
+      - { nome: socio, veicolo: berlina, dove: imbocco_isola, colore: "#7f95a3", segue: carro, velocita: 81 }
+      - { nome: learco, veicolo: berlina, dove: casa_zia, colore: "#4b4f63", segue: carro, velocita: 80 }
+    parla:
+      - Dottoressa Nebbia: Vedo il Suo carro dalla finestra. Vedo anche il mio denaro. Accosti.
+      - Maresciallo Tordo: Qui Cantonata. Quel trenta per cento lo prendo tutto insieme.
+      - Cugino Learco: Io non so cosa c'è dentro, ma è mio!
+
+  - scegli:
+      - nome: nebbia
+        a: fiduciaria
+        testo: "Nebbia: salda il debito"
+        premio: 0
+        riuscita:
+          - Dottoressa Nebbia: Due milioni. Il Suo debito è estinto. Gli interessi maturati mentre parcheggiava, no.
+          - Dottoressa Nebbia: Le rilascio ricevuta. Non la mostri a nessuno, nemmeno a me.
+      - nome: cantonata
+        a: caserma
+        testo: "Cantonata: compra la legge"
+        premio: 60000
+        riuscita:
+          - Maresciallo Tordo: Trenta per cento. Vediamo. Trenta di qua, trenta di là, e questo è l'arrotondamento.
+          - Maresciallo Tordo: Le lascio il resto. Da oggi Lei è un informatore. Non deve fare niente, solo esserlo.
+      - nome: loculo
+        a: cimitero
+        testo: "Il tuo loculo: prova la chiave"
+        premio: 250000
+        riuscita:
+          - Custode Abele: Gira. Guardi un po'. Era proprio la Sua.
+          - Custode Abele: La bara dentro, il nome fuori. Da questo momento Lei risulta sepolto.
+          - Dottoressa Nebbia: Ci comunicano il Suo decesso. Condoglianze. I morti non pagano, è una falla del sistema.
+          - Custode Abele: Un po' di contanti li tenga fuori. Per i fiori.
+    con: carro
+    testo: Il carro è tuo. Dove lo porti?
+    parla:
+      - Zia Argia: Ecco. Adesso siete solo tu e la bara. Scegli bene, che poi si secca.
+
+fallita:
+  - Zia Argia: Due milioni per strada, e tu eri quello sveglio della famiglia.
+  - Zia Argia: Ho recuperato la bara. Non chiedere come. Ho settantanove anni e una fiocina.

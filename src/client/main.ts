@@ -3,6 +3,7 @@ import type { CityMapFile } from '../shared/citymap';
 import { DT } from '../shared/constants';
 import { World, wrapAngle, type Input } from '../shared/world';
 import { GameAudio } from './audio';
+import { CityChart } from './chart';
 import { CAMERA_MODES, FOV, distanceFor, extents, lookAhead } from './camera';
 import { readDraft } from './draft';
 import { cash, Hud } from './hud';
@@ -23,7 +24,7 @@ const params = new URLSearchParams(location.search);
 const TEST = params.has('test'); // manual stepping for the screenshot harness
 
 async function boot() {
-  const mapId = params.get('mappa') ?? 'quartiere-prova';
+  const mapId = params.get('mappa') ?? 'malalago';
   if (!/^[a-z0-9-]+$/.test(mapId)) throw new Error('Nome mappa non valido');
   const load = async () => {
     const res = await fetch(`/content/maps/${mapId}.json`);
@@ -156,6 +157,7 @@ async function boot() {
   let toastUntil = 0;
   const say = (t: string, s = 1.6) => { toast.textContent = t; toastUntil = performance.now() + s * 1000; };
   const hud = new Hud($('hud'), say);
+  const chart = new CityChart($('map'), world);
   const panel = buildPanel(panelEl, settings, () => {}, {
     quit: () => { if (world.missions.job) { world.missions.quit(); say('Mollata. Capita anche ai migliori, e pure a te.', 3); } else say('Non stai facendo niente. Come al solito.', 3); },
     wipe: () => { stopSaving = true; wipeProgress(mapId); location.reload(); },
@@ -169,8 +171,9 @@ async function boot() {
   const save = () => { if (stopSaving) return; const s = JSON.stringify(world.missions.save()); if (s !== saved) { saved = s; saveProgress(mapId, JSON.parse(s)); } };
   addEventListener('pagehide', save);
   setInterval(save, 3000);
-  const loader = new MissionLoader(world.city.file, (list, problems, again) => {
+  const loader = new MissionLoader(world.city.file, (list, problems, again, story) => {
     world.missions.load(list);
+    hud.story = story;
     hud.problems(problems);
     if (again && !problems.length) say(`Missioni ricaricate: ${list.length}`, 4);
   });
@@ -180,6 +183,14 @@ async function boot() {
     if (m) world.missions.start(m, Number(params.get('tappa') ?? 1) - 1);
     else say(`La missione "${jump}" non c'è`, 6);
   }
+  /** The story has its say after every job. Skipping ahead in a mission is not a story. */
+  const chapter = (id: string) => {
+    const s = hud.story;
+    if (!s) return;
+    world.missions.tell(s.instalments.find((q) => q.mission === id)?.say ?? []);
+    const end = s.endings.find((q) => q.mission === id && q.choice === world.missions.choices.get(id));
+    if (end) hud.postcard(end);
+  };
   const nextCamera = () => {
     const i = CAMERA_MODES.findIndex((m) => m.id === settings.camera);
     settings.camera = CAMERA_MODES[(i + 1) % CAMERA_MODES.length].id;
@@ -191,7 +202,8 @@ async function boot() {
     else if (k === 'mute') say(audio.toggleMute() ? 'Audio spento' : 'Audio acceso');
     else if (k === 'panel') panelEl.hidden = !panelEl.hidden;
     else if (k === 'stats') stats.hidden = !stats.hidden;
-    else if (k === 'help' && running) { running = false; $('start').hidden = false; $('go').focus(); }
+    else if (k === 'map' && running) chart.toggle(cam.yaw);
+    else if (k === 'help' && running) { chart.close(); running = false; $('start').hidden = false; $('go').focus(); }
   };
   const controls = new Controls(onUi);
   const setText = (e: HTMLElement, t: string) => { if (e.textContent !== t) e.textContent = t; };
@@ -212,6 +224,7 @@ async function boot() {
     if (project.z < 1) hud.pop(`${amount > 0 ? '+' : '−'}${cash(Math.abs(amount))}`, ((project.x + 1) / 2) * innerWidth, ((1 - project.y) / 2) * innerHeight);
   };
   const tick = (input: Input) => {
+    if (input.action) hud.putAway();
     before = { cars: world.vehicles.map(pose), peds: world.peds.map(pose), person: pose(p) };
     world.step(input);
     dress();
@@ -258,7 +271,7 @@ async function boot() {
       else if (e.type === 'pacco') audio.pick();
       else if (e.type === 'missione') {
         if (e.what === 'tappa') audio.pick(); else hud.mission(e.what, e.title, e.reward, e.why);
-        if (e.what === 'riuscita') { audio.won(); save(); } else if (e.what === 'fallita') audio.lost();
+        if (e.what === 'riuscita') { audio.won(); save(); chapter(e.id!); } else if (e.what === 'fallita') audio.lost();
       } else if (e.type === 'colpito' || e.type === 'steso') { /* the money and the noise have their own events */ }
       else if (e.type === 'ritorno') hud.back();
       else audio.door();
@@ -341,7 +354,7 @@ async function boot() {
   if (TEST) {
     $('start').hidden = true;
     Object.assign(window, { __malalago: {
-      world, settings, info: renderer.info,
+      world, settings, chart, hud, info: renderer.info,
       run(seconds: number, input: Input, frames = 1) {
         const n = Math.round(seconds * 60);
         for (let i = 0; i < n; i++) { tick(input); world.vehicles.forEach((v, k) => { cars[k].update(v, v.x, v.z, v.h, DT, p.vehicle === k); }); updateCamera(p.x, p.z, p.h, DT); fx.update(DT); }
@@ -352,7 +365,10 @@ async function boot() {
   }
 
   loader.watch();
-  $('go').onclick = () => { $('start').hidden = true; $('go').blur(); audio.start(); running = true; };
+  let told = false;
+  $('go').onclick = () => { $('start').hidden = true; $('go').blur(); audio.start(); running = true;
+    if (hud.story && !told && !draft && !jump && !world.missions.done.size && !world.missions.job) { hud.chapter(hud.story); world.missions.tell(hud.story.opening); }
+    told = true; };
   let last = performance.now(), acc = 0, frames = 0, simMs = 0, drawMs = 0, worst = 0, since = last;
   let input = controls.read(cam.yaw);
   renderer.setAnimationLoop((now) => {
@@ -361,14 +377,14 @@ async function boot() {
     last = now;
     const t0 = performance.now();
     input = controls.read(cam.yaw);
-    if (running) {
+    if (running && !chart.open) {
       acc += dt;
       let n = 0;
       while (acc >= DT) { tick(input); acc -= DT; n++; }
       if (n) controls.consumed();
     } else controls.consumed();
     const t1 = performance.now();
-    draw(running ? acc / DT : 1, running ? dt : 0, input);
+    draw(running ? acc / DT : 1, running && !chart.open ? dt : 0, input);
     simMs += t1 - t0; drawMs += performance.now() - t1; frames++;
     if (now - since > 500) {
       const r = renderer.info.render;

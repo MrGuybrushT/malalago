@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { buildCity, GROUND, inspectMap, type City, type CityMapFile, type GroundCode, type LotOverride, type MapProblem } from '../../shared/citymap';
 import { elbowCells, floodCells, History, paint, parkVehicle, rectCells, rectOf, remove, rename, resize, strokeCells, uniqueId, type Cell, type EntityKind } from '../../shared/mapedit';
-import { formatMap, MAP_ID, newMap, parseMap, SIZE } from '../../shared/mapfile';
+import { formatMap, MAP_ID, newMap, parseMap, SIGN, SIZE } from '../../shared/mapfile';
 import { VEHICLES } from '../../shared/vehicles';
 import { readDraft, writeDraft } from '../draft';
 import { VehicleMesh } from '../render/actors';
@@ -16,7 +16,7 @@ interface Selection { kind: EntityKind; id: string }
 const LAYERS: [Layer, string][] = [['terreno', 'Terreno'], ['districts', 'Quartieri'], ['lots', 'Edifici'], ['places', 'Luoghi e auto']];
 const TOOLS: [Tool, string, string][] = [['pennello', 'Pennello', 'B'], ['strada', 'Linea con gomito', 'L'], ['rettangolo', 'Rettangolo', 'R'], ['secchiello', 'Secchiello', 'F']];
 const SWATCH: [GroundCode, string][] = [['#', '#55525f'], ['B', '#c8553a'], ['=', '#e9cb98'], ['o', '#d79b74'], ['p', '#94c25c'], ['a', '#8a8792'], ['w', '#b98352'], ['~', '#419fb9'], ['f', '#4f8a4b'], ['x', '#e4483a']];
-const STYLE_NAMES = { centro: 'Centro', ville: 'Ville', depositi: 'Depositi' } as const;
+const STYLE_NAMES = { centro: 'Centro', ville: 'Ville', depositi: 'Depositi', lungolago: 'Lungolago', dogana: 'Dogana', cimitero: 'Cimitero' } as const;
 const ROOF_NAMES = { tetto: 'Tetto di tegole', piano: 'Tetto piano', capannone: 'Capannone' } as const;
 
 // ---------------------------------------------------------------- state
@@ -164,7 +164,7 @@ function drawOverlay() {
   outline(0, 0, map.width, map.height, '#fff4dc', 1);
 
   if (layer === 'districts') for (const d of map.districts) {
-    const on = sel?.id === d.id, c = { centro: '#f0b429', ville: '#94c25c', depositi: '#6fb3c9' }[d.style];
+    const on = sel?.id === d.id, c = { centro: '#f0b429', ville: '#94c25c', depositi: '#6fb3c9', lungolago: '#e7b6c0', dogana: '#b9b39a', cimitero: '#d9cfe0' }[d.style];
     outline(d.x, d.y, d.w, d.h, c, on ? 4 : 2, on ? `${c}44` : `${c}1f`);
     const [x, y] = toScreen(d.x, d.y); label(d.name, x + 6, y + 6, on);
     if (on) { const [a, b] = toScreen(d.x + d.w, d.y + d.h); pen.fillStyle = '#fff'; pen.strokeStyle = '#1b1722'; pen.lineWidth = 3; pen.beginPath(); pen.rect(a - 7, b - 7, 14, 14); pen.fill(); pen.stroke(); }
@@ -443,7 +443,15 @@ function showInspector() {
     if (l.use) {
       choice<string>('Ingresso', { '': 'Dove c\'è più strada', 0: 'Nord', 1: 'Est', 2: 'Sud', 3: 'Ovest' }, l.door === undefined ? '' : String(l.door), (v) => edit(() => { if (v === '') delete l.door; else l.door = Number(v) as LotOverride['door']; }));
       box.append(el('p', 'Almeno 2 celle per 2, con l\'ingresso su una strada. Ripara, rivernicia e fa sparire la pratica.'));
-    } else choice('Tetto', ROOF_NAMES, l.roof ?? b?.roof ?? 'piano', (v) => edit(() => { l.roof = v; }));
+    } else {
+      choice('Tetto', ROOF_NAMES, l.roof ?? b?.roof ?? 'piano', (v) => edit(() => { l.roof = v; }));
+      text('Insegna sul tetto', l.sign ?? '', (v) => {
+        const s = v.trim().toUpperCase();
+        if (!SIGN.test(s) && s) return 'Al massimo 16 fra lettere senza accento, numeri, spazi, & e apostrofo';
+        edit(() => { if (s) { l.sign = s; l.roof = 'piano'; } else delete l.sign; });
+        showInspector();
+      });
+    }
     const p = pair();
     number(p, 'Altezza (m)', l.height ?? b?.height ?? 8, 2.5, 40, 0.5, (v) => { l.height = v; });
     color('Muri', l.wall ?? b?.wall ?? '#f2c879', (v) => { l.wall = v; });

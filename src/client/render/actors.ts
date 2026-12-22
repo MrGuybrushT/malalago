@@ -76,6 +76,17 @@ function sculptBody(spec: VehicleSpec, color: string): Sculptor {
     s.add(new THREE.BoxGeometry(w * 0.52, 0.18, 0.08), '#e6e2d6', at(0, k.hood - 0.18, spec.halfL + 0.01), 0.025);
     s.add(new THREE.BoxGeometry(w * 0.8, 0.05, 0.55), shade(color, 0.82), at(0, k.hood + 0.03, -spec.halfL + 0.42), 0.02);
   }
+  if (spec.id === 'carro') {
+    // the client rides on the roof, so that everybody can see how much you spent
+    const wood = '#9a5a30', y = k.height + 0.08;
+    for (const z of [-1.9, 0.1]) s.add(new THREE.BoxGeometry(w * 0.7, 0.07, 0.1), '#c9a24a', at(0, y, z));
+    s.add(tapered(0.98, 0.42, 2.5, 0.82), wood, at(0, y + 0.26, -0.9), 0.06);
+    s.add(new THREE.BoxGeometry(0.5, 0.05, 1.7), shade(wood, 1.25), at(0, y + 0.49, -0.9), 0.02);
+    for (const sx of [-1, 1]) for (const z of [-1.7, -0.9, -0.1]) s.add(new THREE.BoxGeometry(0.06, 0.08, 0.32), '#e8c25a', at(sx * 0.51, y + 0.2, z));
+    s.add(new THREE.TorusGeometry(0.36, 0.12, 6, 12).rotateX(-Math.PI / 2), '#3f7a45', at(0, y + 0.58, -1.45), 0.04);
+    ['#f3efe2', '#d7443a', '#f3efe2', '#e0709a', '#f3efe2', '#d7443a'].forEach((c, i) => s.add(new THREE.IcosahedronGeometry(0.11, 0), c, at(Math.sin(i * 1.047) * 0.36, y + 0.7, -1.45 + Math.cos(i * 1.047) * 0.36)));
+    for (const sx of [-1, 1]) s.add(new THREE.BoxGeometry(0.03, 0.05, l * 0.84), '#c9a24a', at(sx * (spec.halfW + 0.015), 0.74, 0));
+  }
   if (spec.id === 'furgone') {
     // box body: windowless behind the seats, ribs on the roof
     s.add(new THREE.BoxGeometry(w, k.height - k.hood, 3.2, 3, 2, 6), color, at(0, k.hood + ch / 2, -0.9), T);

@@ -1,10 +1,12 @@
 import type { MissionProblem } from '../shared/missionfile';
+import type { Ending, Story } from '../shared/storyfile';
+import { owed } from '../shared/storyfile';
 import type { Failure } from '../shared/missions';
 import { WEAPONS, type WeaponId } from '../shared/weapons';
 import type { Cause, World } from '../shared/world';
 
 export const cash = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
-const FAILED: Record<Failure, string> = { arresto: 'Ti hanno verbalizzato', ricovero: 'Ti hanno ricoverato', auto: 'L\'auto non c\'è più', tempo: 'Tempo scaduto' };
+const FAILED: Record<Failure, string> = { arresto: 'Ti hanno verbalizzato', ricovero: 'Ti hanno ricoverato', auto: 'L\'auto non c\'è più', tempo: 'Tempo scaduto', danni: 'Troppi graffi' };
 
 const STAMPS = ['Visto', 'Verbale', 'Urgente', 'Mandato', 'Di Stato'];
 const UP = ['', 'Qualcuno ti ha segnalato alla Cantonata', 'Hanno aperto un fascicolo a tuo nome', 'Adesso sparano. Per prassi.', 'Hanno svegliato i dazieri', 'Sei una questione di Stato'];
@@ -55,6 +57,10 @@ export class Hud {
   private money: HTMLElement; private mult: HTMLElement; private job: HTMLElement; private jobTitle: HTMLElement; private jobText: HTMLElement; private jobCount: HTMLElement; private jobTime: HTMLElement; private way: HTMLElement; private wayArrow: HTMLElement; private wayText: HTMLElement;
   private toShop: Pointer; private toGoal: Pointer;
   private speech: HTMLElement; private who: HTMLElement; private said: HTMLElement; private banner: HTMLElement; private faults: HTMLElement; private offer: HTMLElement | null = null; private pops: HTMLElement[] = []; private popNext = 0;
+  private debt: HTMLElement; private debtSum: HTMLElement; private ways: HTMLElement; private card2: HTMLElement; private pending: Ending | null = null; private cardFor = 0;
+  /** What ties it all together, if this city has one. */
+  story: Story | null = null;
+  private zone: HTMLElement; private lastZone = ''; private last = 0; private zoneAt = -1e9;
   private gun: HTMLElement; private gunName: HTMLElement; private gunLeft: HTMLElement;
   private shop: HTMLElement; private arrow: HTMLElement; private shopText: HTMLElement;
   private file: HTMLElement; private slots: HTMLElement[]; private note: HTMLElement; private bar: HTMLElement; private life: HTMLElement; private card: HTMLElement; private flash: HTMLElement;
@@ -70,10 +76,13 @@ export class Hud {
     this.arrow = el(this.shop, 'b', '', '➤');
     this.shopText = el(this.shop, 'span', '');
     this.toShop = new Pointer(root, 'lete'); this.toGoal = new Pointer(root, 'goal');
+    this.zone = el(root, 'div', 'zone');
     const left = el(root, 'div', 'left');
     const purse = el(left, 'div', 'purse');
     this.money = el(purse, 'strong', '', '0'); el(purse, 'span', '', 'franchetti'); this.mult = el(purse, 'b', '', '×1');
     this.mult.title = 'Moltiplicatore';
+    this.debt = el(left, 'div', 'debt'); this.debt.hidden = true;
+    el(this.debt, 'span', '', 'Devi a Nebbia'); this.debtSum = el(this.debt, 'strong', '');
     this.job = el(left, 'div', 'job');
     this.job.hidden = true;
     this.jobTitle = el(this.job, 'div', 'title'); this.jobText = el(this.job, 'div', 'text');
@@ -92,6 +101,8 @@ export class Hud {
     el(life, 'span', '', 'Salute');
     this.life = el(el(life, 'div', 'track'), 'i', '');
     this.flash = el(root, 'div', 'hurt');
+    this.ways = el(this.job, 'div', 'ways');
+    this.card2 = el(root, 'div', 'postcard'); this.card2.hidden = true;
     this.card = el(root, 'div', 'ending');
     this.card.hidden = true;
   }
@@ -123,6 +134,24 @@ export class Hud {
     this.banner.hidden = false;
     this.banner.getAnimations().forEach((a) => a.cancel());
     this.banner.animate([{ opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, offset: 0.06 }, { opacity: 1, scale: 1, offset: 0.9 }, { opacity: 0, scale: 1 }], { duration: what === 'inizio' ? 2600 : 4200 }).onfinish = () => { this.banner.hidden = true; };
+  }
+  /** The title of the evening. */
+  chapter(s: Story) {
+    const h = document.createElement('h2'), p = document.createElement('p');
+    h.textContent = s.title; p.textContent = s.chapter;
+    this.banner.className = 'banner capitolo';
+    this.banner.replaceChildren(...(s.chapter ? [p, h] : [h]));
+    this.banner.hidden = false;
+    this.banner.getAnimations().forEach((a) => a.cancel());
+    this.banner.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 5200 }).onfinish = () => { this.banner.hidden = true; };
+  }
+  /** Mail. It waits until everybody has stopped talking. */
+  postcard(e: Ending) { this.pending = e; }
+  /** True if there was one to put away. */
+  putAway(): boolean {
+    if (this.card2.hidden) return false;
+    this.card2.hidden = true;
+    return true;
   }
   /** Mistakes in the YAML, on screen: whoever is writing missions is looking here, not at a console. */
   problems(list: MissionProblem[]) {
@@ -172,16 +201,44 @@ export class Hud {
       set(this.gunName, id ? (idle ? `${WEAPONS[id].name}: non dal finestrino` : WEAPONS[id].name) : 'Mani nude'); set(this.gunLeft, id ? String(a.ammo[id] ?? 0) : '');
       this.gun.classList.toggle('idle', idle || !id);
     }
+    const zone = w.city.zoneAt(p.x, p.z)?.name ?? '';
+    if (zone !== this.lastZone && w.tick - this.zoneAt > 90) {
+      // the border between two zones is a street: don't announce both ends of a zebra crossing
+      if (zone) { this.zone.textContent = zone; this.zone.getAnimations().forEach((q) => q.cancel()); this.zone.animate([{ opacity: 0, translate: '24px 0' }, { opacity: 1, translate: '0 0', offset: 0.12 }, { opacity: 1, translate: '0 0', offset: 0.8 }, { opacity: 0, translate: '0 0' }], { duration: 3600, easing: 'ease-out' }); }
+      this.lastZone = zone; this.zoneAt = w.tick;
+    }
+    this.debt.hidden = !this.story;
+    if (this.story) set(this.debtSum, cash(owed(this.story, w.missions.done, w.missions.choices)));
+    if (this.pending && !w.missions.line) {
+      const e = this.pending, text = document.createElement('div'), stamp = document.createElement('i'), from = document.createElement('b');
+      text.append(...e.postcard.map((t) => { const q = document.createElement('p'); q.textContent = t; return q; }));
+      from.textContent = e.from; text.append(from);
+      stamp.textContent = 'Poste, più o meno';
+      this.card2.replaceChildren(text, stamp);
+      this.card2.hidden = false;
+      this.cardFor = 40; this.last = w.tick; this.pending = null;
+    }
+    if (!this.card2.hidden && w.tick - this.last > this.cardFor * 60) this.card2.hidden = true;
     const m = w.missions, note = m.note(), marks = m.marks(), hunted = (t?.level ?? 0) > 0;
     const goal = marks.map((q) => ({ q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d)[0];
     this.job.hidden = !note && (!goal || hunted);
     if (!this.job.hidden) {
       set(this.jobTitle, note?.title ?? 'Squilla un telefono'); set(this.jobText, note?.text ?? 'Qualcuno ha un lavoro per te');
-      set(this.jobCount, note?.count ?? '');
+      set(this.jobCount, note && note.whole >= 0 ? `Intera al ${Math.round(note.whole * 100)}%` : note?.count ?? '');
+      const ways = marks.filter((q) => q.label);
+      this.ways.hidden = !ways.length;
+      if (ways.length) {
+        while (this.ways.children.length < ways.length) { const r = document.createElement('div'); r.append(document.createElement('b'), document.createElement('span')); r.firstElementChild!.textContent = '➤'; this.ways.append(r); }
+        ways.forEach((q, i) => {
+          const r = this.ways.children[i] as HTMLElement, d = Math.round(Math.hypot(q.x - p.x, q.z - p.z) / 10) * 10;
+          (r.firstElementChild as HTMLElement).style.transform = `rotate(${(bearing(q.x - p.x, q.z - p.z, yaw) - Math.PI / 2).toFixed(2)}rad)`;
+          set(r.lastElementChild as HTMLElement, `${q.label}, ${d} m`);
+        });
+      }
       const s = Math.max(0, Math.ceil(note?.time ?? -1));
       set(this.jobTime, note && note.time >= 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '');
       this.jobTime.classList.toggle('late', s <= 20);
-      this.way.hidden = !goal;
+      this.way.hidden = !goal || ways.length > 0;
       if (goal) {
         this.wayArrow.style.transform = `rotate(${(bearing(goal.q.x - p.x, goal.q.z - p.z, yaw) - Math.PI / 2).toFixed(2)}rad)`;
         set(this.wayText, goal.d < 6 ? 'Qui' : `${Math.round(goal.d / 5) * 5} m`);
@@ -189,7 +246,8 @@ export class Hud {
     }
     // on the way to a job with nobody behind you, or straight to the paint when there is
     const seen = (g: { d: number } | undefined, q: { x: number; z: number } | null, on: boolean, p2: Pointer, text: string, far: number) => p2.show(on && !!g && !!q && p.mode !== 'steso' && p.mode !== 'fermo' && !w.service, q ? bearing(q.x - p.x, q.z - p.z, yaw) : 0, me, text, far);
-    seen(goal, goal?.q ?? null, !this.job.hidden && !!goal && goal.d > 14, this.toGoal, goal ? `${Math.round(goal.d / 5) * 5} m` : '', 1.32);
+    // three ways out: the arrow keeps its opinion to itself
+    seen(goal, goal?.q ?? null, !this.job.hidden && !!goal && !goal.q.label && goal.d > 14, this.toGoal, goal ? `${Math.round(goal.d / 5) * 5} m` : '', 1.32);
     const lete = w.city.garages.map((g) => ({ q: g.front, d: Math.hypot(g.front.x - p.x, g.front.z - p.z) })).sort((a, b) => a.d - b.d)[0], short = w.paintPrice - w.purse.money;
     seen(lete, lete?.q ?? null, hunted && !!lete && lete.d > 9, this.toShop, lete ? `Lete ${Math.round(lete.d / 5) * 5} m${short > 0 ? `, ti mancano ${cash(short)} fr.` : ''}` : '', 1);
     this.speech.hidden = !m.line;

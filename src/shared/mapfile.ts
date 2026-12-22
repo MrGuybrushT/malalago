@@ -5,7 +5,8 @@ export const MAP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 export const ENTITY_ID = /^[a-z0-9_]{1,40}$/;
 export const SIZE = { min: 24, max: 192 };
 const COLOR = /^#[0-9a-f]{6}$/i;
-const STYLES: DistrictStyle[] = ['centro', 'ville', 'depositi'];
+const STYLES: DistrictStyle[] = ['centro', 'ville', 'depositi', 'lungolago', 'dogana', 'cimitero'];
+export const SIGN = /^[A-Z0-9&' ]{1,16}$/;
 const ROOFS = ['tetto', 'piano', 'capannone'];
 
 /**
@@ -31,7 +32,7 @@ export function parseMap(raw: unknown): CityMapFile {
   const rect = (o: Record<string, unknown>, w: string) => ({ x: int(o.x, `${w}.x`, 0, SIZE.max), y: int(o.y, `${w}.y`, 0, SIZE.max), w: int(o.w, `${w}.w`, 1, SIZE.max), h: int(o.h, `${w}.h`, 1, SIZE.max) });
   return {
     format: MAP_FORMAT, id: str(m.id, 'id', MAP_ID), name: str(m.name, 'nome'), cell: num(m.cell, 'cella', 8, 8), width, height,
-    seed: int(m.seed, 'seed', 0, 0xffffffff), level: int(m.level ?? 0, 'level', 0, 0), ground,
+    seed: int(m.seed, 'seed', 0, 0xffffffff), level: int(m.level ?? 0, 'level', 0, 0), ...(m.missions === undefined ? {} : { missions: arr(m.missions, 'missioni', 20).map((v) => str(v, 'mappa delle missioni', MAP_ID)) }), ground,
     districts: arr(m.districts, 'quartieri').map((v) => {
       const o = obj(v, 'quartiere'), id = str(o.id, 'id quartiere', ENTITY_ID);
       return { id, name: str(o.name, `nome di ${id}`), style: STYLES.includes(o.style as DistrictStyle) ? (o.style as DistrictStyle) : fail(`stile di ${id}`), ...rect(o, id) };
@@ -43,6 +44,7 @@ export function parseMap(raw: unknown): CityMapFile {
       if (o.roof !== undefined) l.roof = ROOFS.includes(o.roof as string) ? (o.roof as LotOverride['roof']) : fail(`tetto di ${id}`);
       if (o.wall !== undefined) l.wall = str(o.wall, `colore muri di ${id}`, COLOR);
       if (o.roofColor !== undefined) l.roofColor = str(o.roofColor, `colore tetto di ${id}`, COLOR);
+      if (o.sign !== undefined) l.sign = str(o.sign, `insegna di ${id}`, SIGN);
       if (o.use !== undefined) l.use = o.use === 'carrozzeria' ? o.use : fail(`uso di ${id}`);
       if (o.door !== undefined) l.door = int(o.door, `ingresso di ${id}`, 0, 3) as LotOverride['door'];
       return l;
@@ -54,7 +56,7 @@ export function parseMap(raw: unknown): CityMapFile {
     playerStart: str(m.playerStart, 'partenza'),
     vehicles: arr(m.vehicles, 'veicoli', 500).map((v) => {
       const o = obj(v, 'veicolo');
-      return { type: str(o.type, 'tipo di veicolo'), place: str(o.place, 'posto del veicolo'), ...(o.color === undefined ? {} : { color: str(o.color, 'colore del veicolo', COLOR) }) };
+      return { type: str(o.type, 'tipo di veicolo'), place: str(o.place, 'posto del veicolo'), ...(o.color === undefined ? {} : { color: str(o.color, 'colore del veicolo', COLOR) }), ...(o.damage === undefined ? {} : { damage: num(o.damage, 'danni del veicolo', 0, 0.9) }) };
     }),
   };
 }

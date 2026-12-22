@@ -1,0 +1,42 @@
+titolo: Bara a noleggio
+mappa: malalago
+da: telefono_requie
+richiede: la-percentuale
+premio: 12000
+
+parla:
+  - Commendator Requie: Lei ha un mio articolo. Palissandro finto, maniglie vere.
+  - Commendator Requie: Era a noleggio. Ventiquattr'ore. Siamo al nono giorno.
+  - Commendator Requie: Il contenuto non mi riguarda. Il contenuto non mi ha mai riguardato. Ma la penale è a graffi.
+
+tappe:
+  - prendi: carro
+    testo: Riprendi il carro alla rimessa dello zio
+    metti: { nome: carro, veicolo: carro, dove: rimessa_zio, colore: "#2b2733" }
+
+  - consegna: carro
+    a: agenzia_requie
+    integra: 50
+    tempo: "4:00"
+    testo: Riporta la bara a Requie, senza ridurla in stuzzicadenti
+    metti:
+      - { nome: learco, veicolo: berlina, dove: imbocco_isola, colore: "#4b4f63", segue: carro, velocita: 80 }
+      - { nome: cognata, veicolo: utilitaria, dove: casa_zia, colore: "#8e5ea2", segue: carro, velocita: 76 }
+    parla:
+      - Commendator Requie: Piano, che è laccata a mano. La mano non era la mia.
+      - Cugino Learco: Eccolo! E ha ancora addosso il morto!
+
+  - distruggi: 12 lapidi
+    testo: Butta giù 12 lapidi all'Isola dei Quieti
+    tempo: "4:00"
+    polizia: distratta
+    parla:
+      - Commendator Requie: Lucida. Quasi commovente. Già che è in giro, mi fa una cortesia?
+      - Commendator Requie: All'Isola le lapidi le vende mio cognato. Dodici, a caso. Il lutto va rinnovato.
+
+riuscita:
+  - Commendator Requie: Splendido. Ho già undici preventivi e un parente che ringrazia.
+  - Commendator Requie: Quella chiave che porta al collo. È di un loculo, sa? Vista lago, seconda fila. L'ho venduto io.
+  - Commendator Requie: A chi, sta scritto nel registro. Il registro l'ha sequestrato la dogana. Dicono che ero creativo.
+fallita:
+  - Commendator Requie: La cauzione la trattengo. Trattengo anche il disprezzo, ma quello non è in fattura.
